@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { Plus, LogOut, NotebookPen, Pill, Settings } from 'lucide-react';
 import { supabase } from '../lib/supabase';
@@ -53,6 +53,14 @@ export default function TrackerPage() {
   const [selectedTimeSlotId, setSelectedTimeSlotId] = useState<string>('');
   const [medications, setMedications] = useState<MedicationWithSlots[]>([]);
   const [slotDoseByMedId, setSlotDoseByMedId] = useState<Record<string, SlotDoseState>>({});
+  const slotDoseRef = useRef(slotDoseByMedId);
+  slotDoseRef.current = slotDoseByMedId;
+  /** Bumped on an optimistic dose toggle so an in-flight status reload cannot paint over it. */
+  const doseStatusEpoch = useRef(0);
+  const doseWriteChain = useRef<Record<string, Promise<void>>>({});
+  const doseWriteGeneration = useRef<Record<string, number>>({});
+  const trackerViewKeyRef = useRef('');
+  trackerViewKeyRef.current = `${user?.id ?? ''}|${selectedTimeSlot}|${toLocalDateKey(selectedDate)}`;
   const [markNotTakenMedId, setMarkNotTakenMedId] = useState<string | null>(null);
   const [flexibleDoseEvents, setFlexibleDoseEvents] = useState<
     Record<string, Pick<MedicationDoseEvent, 'id' | 'taken_at'>[]>
@@ -123,12 +131,19 @@ export default function TrackerPage() {
   }, [user, selectedTimeSlot, selectedDate, slotDefinitions]);
 
   const loadTakenStatus = async () => {
+    const epochAtStart = doseStatusEpoch.current;
+    const viewKeyAtStart = trackerViewKeyRef.current;
+    const stillCurrent = () =>
+      epochAtStart === doseStatusEpoch.current && viewKeyAtStart === trackerViewKeyRef.current;
+
     try {
       const { data: timeSlot } = await supabase
         .from('time_slots')
         .select('id')
         .eq('name', selectedTimeSlot)
         .maybeSingle();
+
+      if (!stillCurrent()) return;
 
       if (!timeSlot) {
         setSlotDoseByMedId({});
@@ -143,6 +158,8 @@ export default function TrackerPage() {
         .eq('time_slot_id', timeSlot.id)
         .eq('dose_date', dateString);
 
+      if (!stillCurrent()) return;
+
       const statusMap: Record<string, SlotDoseState> = {};
       dosesTaken?.forEach((dose: { medication_id: string; taken: boolean; not_taken_reason: string | null }) => {
         statusMap[dose.medication_id] = {
@@ -154,6 +171,7 @@ export default function TrackerPage() {
       setSlotDoseByMedId(statusMap);
     } catch (error) {
       console.error('Error loading taken status:', error);
+      if (!stillCurrent()) return;
       showError('Could not load dose status. Pull to refresh or try again.');
     }
   };
@@ -380,25 +398,62 @@ export default function TrackerPage() {
     }
   };
 
-  const handleToggleTaken = async (medId: string) => {
+  const handleToggleTaken = (medId: string) => {
     if (!user) {
       setAuthModalMode('signin');
       setAuthModalOpen(true);
       return;
     }
-    try {
-      const { data: timeSlot } = await supabase
-        .from('time_slots')
-        .select('id')
-        .eq('name', selectedTimeSlot)
-        .maybeSingle();
 
-      if (!timeSlot) return;
+    const viewKey = trackerViewKeyRef.current;
+    const dateString = toLocalDateKey(selectedDate);
+    const knownTimeSlotId =
+      slotDefinitions.find((slot) => slot.name === selectedTimeSlot)?.id ?? '';
+    const previous = slotDoseRef.current[medId];
+    const newTakenValue = previous?.taken !== true;
+    const generation = (doseWriteGeneration.current[medId] ?? 0) + 1;
+    doseWriteGeneration.current[medId] = generation;
+    doseStatusEpoch.current += 1;
 
-      const dateString = toLocalDateKey(selectedDate);
-      const row = slotDoseByMedId[medId];
-      const currentlyTaken = row?.taken === true;
-      const newTakenValue = !currentlyTaken;
+    const nextDoses = { ...slotDoseRef.current };
+    if (newTakenValue) {
+      nextDoses[medId] = { taken: true, notTakenReason: null };
+    } else {
+      delete nextDoses[medId];
+    }
+    slotDoseRef.current = nextDoses;
+    setSlotDoseByMedId(nextDoses);
+
+    const revert = () => {
+      if (doseWriteGeneration.current[medId] !== generation) return;
+      if (trackerViewKeyRef.current !== viewKey) return;
+      const current = slotDoseRef.current;
+      const stillOptimistic = newTakenValue
+        ? current[medId]?.taken === true && (current[medId]?.notTakenReason ?? null) === null
+        : current[medId] === undefined;
+      if (!stillOptimistic) return;
+      const restored = { ...current };
+      if (previous) restored[medId] = previous;
+      else delete restored[medId];
+      slotDoseRef.current = restored;
+      setSlotDoseByMedId(restored);
+    };
+
+    const persist = async () => {
+      let timeSlotId = knownTimeSlotId;
+      if (!timeSlotId) {
+        const { data: timeSlot, error: timeSlotError } = await supabase
+          .from('time_slots')
+          .select('id')
+          .eq('name', selectedTimeSlot)
+          .maybeSingle();
+        if (timeSlotError) throw timeSlotError;
+        timeSlotId = timeSlot?.id ?? '';
+      }
+      if (!timeSlotId) {
+        revert();
+        return;
+      }
 
       if (newTakenValue) {
         const { error: upsertError } = await supabase
@@ -406,7 +461,7 @@ export default function TrackerPage() {
           .upsert(
             {
               medication_id: medId,
-              time_slot_id: timeSlot.id,
+              time_slot_id: timeSlotId,
               dose_date: dateString,
               taken: true,
               not_taken_reason: null,
@@ -422,28 +477,23 @@ export default function TrackerPage() {
           .from('medication_logs')
           .delete()
           .eq('medication_id', medId)
-          .eq('time_slot_id', timeSlot.id)
+          .eq('time_slot_id', timeSlotId)
           .eq('dose_date', dateString);
         if (clearLogsError) throw clearLogsError;
 
         const { error: logError } = await supabase.from('medication_logs').insert({
           medication_id: medId,
-          time_slot_id: timeSlot.id,
+          time_slot_id: timeSlotId,
           dose_date: dateString,
           action: 'checked',
         });
         if (logError) throw logError;
-
-        setSlotDoseByMedId((prev) => ({
-          ...prev,
-          [medId]: { taken: true, notTakenReason: null },
-        }));
       } else {
         const { error: delDoseError } = await supabase
           .from('doses_taken')
           .delete()
           .eq('medication_id', medId)
-          .eq('time_slot_id', timeSlot.id)
+          .eq('time_slot_id', timeSlotId)
           .eq('dose_date', dateString);
         if (delDoseError) throw delDoseError;
 
@@ -451,20 +501,19 @@ export default function TrackerPage() {
           .from('medication_logs')
           .delete()
           .eq('medication_id', medId)
-          .eq('time_slot_id', timeSlot.id)
+          .eq('time_slot_id', timeSlotId)
           .eq('dose_date', dateString);
         if (clearLogsError) throw clearLogsError;
-
-        setSlotDoseByMedId((prev) => {
-          const next = { ...prev };
-          delete next[medId];
-          return next;
-        });
       }
-    } catch (error) {
+    };
+
+    const prevChain = doseWriteChain.current[medId] ?? Promise.resolve();
+    doseWriteChain.current[medId] = prevChain.then(persist).catch((error) => {
       console.error('Error toggling taken status:', error);
+      if (doseWriteGeneration.current[medId] !== generation) return;
+      revert();
       showError('Failed to update status. Please try again.');
-    }
+    });
   };
 
   const handleMarkNotTaken = async (medId: string, reason: string) => {
