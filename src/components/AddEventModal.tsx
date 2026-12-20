@@ -53,6 +53,7 @@ interface AddEventModalProps {
   selectedDate: Date;
   onClose: () => void;
   onConfirm: (payload: AddEventPayload) => void | Promise<void>;
+  layout?: 'dialog' | 'page';
 }
 
 const EVENT_TYPES: { id: string; label: string }[] = [
@@ -121,7 +122,13 @@ function titleForMeasurementType(measurementTypeId: string): string {
   return MEASUREMENT_TYPES.find((m) => m.id === measurementTypeId)?.label ?? 'Measurement';
 }
 
-export default function AddEventModal({ isOpen, selectedDate, onClose, onConfirm }: AddEventModalProps) {
+export default function AddEventModal({
+  isOpen,
+  selectedDate,
+  onClose,
+  onConfirm,
+  layout = 'dialog',
+}: AddEventModalProps) {
   const { showError } = useToast();
   const defaultDateTime = useMemo(() => {
     const now = new Date();
@@ -189,20 +196,13 @@ export default function AddEventModal({ isOpen, selectedDate, onClose, onConfirm
         valueText: valueText.trim() ? valueText.trim() : null,
         notes: notes.trim() ? notes.trim() : null,
       });
-      onClose();
+      if (layout !== 'page') onClose();
     } finally {
       setSaving(false);
     }
   };
 
-  return (
-    <Modal
-      isOpen={isOpen}
-      onClose={onClose}
-      size="md"
-      title="Add note / measurement"
-      description="Record a timestamped note, visit, or measurement (backdating supported)."
-      footer={
+  const footer = (
         <div className="flex flex-wrap gap-2 justify-end">
           <Button type="button" variant="secondary" onClick={onClose}>
             Cancel
@@ -211,8 +211,8 @@ export default function AddEventModal({ isOpen, selectedDate, onClose, onConfirm
             {saving ? 'Saving…' : 'Save note'}
           </Button>
         </div>
-      }
-    >
+  );
+  const form = (
         <form id="add-event-form" onSubmit={submit} className="p-4 sm:p-5 space-y-4">
           <div>
             <div className="overflow-x-auto -mx-1 px-1">
@@ -390,6 +390,27 @@ export default function AddEventModal({ isOpen, selectedDate, onClose, onConfirm
           </div>
 
         </form>
+  );
+
+  if (layout === 'page') {
+    return (
+      <div className="flex min-h-0 flex-1 flex-col">
+        <div className="app-shell-scroll min-h-0 flex-1 overflow-y-auto overscroll-contain">{form}</div>
+        <div className="shrink-0 border-t border-slate-100 bg-slate-50/80 p-4 sm:p-5">{footer}</div>
+      </div>
+    );
+  }
+
+  return (
+    <Modal
+      isOpen={isOpen}
+      onClose={onClose}
+      size="md"
+      title="Add note / measurement"
+      description="Record a timestamped note, visit, or measurement (backdating supported)."
+      footer={footer}
+    >
+      {form}
     </Modal>
   );
 }

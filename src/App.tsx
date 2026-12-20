@@ -5,6 +5,10 @@ import HistoryReportPage from './pages/HistoryReportPage';
 import SettingsPage from './pages/SettingsPage';
 import PrivacyPage from './pages/PrivacyPage';
 import TermsPage from './pages/TermsPage';
+import MedicationFormPage from './pages/MedicationFormPage';
+import ObservePickerPage from './pages/ObservePickerPage';
+import LogSeizurePage from './pages/LogSeizurePage';
+import AddNotePage from './pages/AddNotePage';
 import { isSupabaseConfigured } from './lib/supabase';
 import { useAuth } from './contexts/AuthContext';
 import AuthCallbackBanner from './components/AuthCallbackBanner';
@@ -29,7 +33,7 @@ export default function App() {
     !passwordRecoveryPending &&
     (location.pathname === '/settings' ||
       location.pathname === '/history' ||
-      (Boolean(user) && location.pathname === '/'));
+      (Boolean(user) && isAppShellPath(location.pathname)));
 
   useEffect(() => {
     document.documentElement.classList.toggle('app-shell-active', appShell);
@@ -66,6 +70,11 @@ export default function App() {
       <div className={appShell ? 'app-root-main' : undefined}>
         <Routes>
           <Route path="/" element={<TrackerPage />} />
+          <Route path="/add" element={<MedicationFormPage />} />
+          <Route path="/medications/:medicationId/edit" element={<MedicationFormPage />} />
+          <Route path="/observe" element={<ObservePickerPage />} />
+          <Route path="/observe/seizure" element={<LogSeizurePage />} />
+          <Route path="/observe/note" element={<AddNotePage />} />
           <Route path="/history" element={<HistoryReportPage />} />
           <Route path="/settings" element={<SettingsPage />} />
           <Route path="/privacy" element={<PrivacyPage />} />

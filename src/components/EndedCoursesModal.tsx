@@ -7,6 +7,8 @@ import { useToast } from '../contexts/ToastContext';
 import type { MedicationWithSlots, TimeSlot } from '../types';
 import { toDateKeyFromDb, toLocalDateKey } from '../utils/dateUtils';
 import { sortMedicationSlotNames } from '../utils/timeSlotUtils';
+import { isMobileAppLayout } from '../hooks/useMobileAppLayout';
+import { medicationEditPath } from '../utils/appNav';
 import Modal from './ui/Modal';
 import Button from './ui/Button';
 
@@ -172,6 +174,10 @@ export default function EndedCoursesModal({ isOpen, onClose }: EndedCoursesModal
 
   const handleEdit = (med: MedicationWithSlots) => {
     onClose();
+    if (isMobileAppLayout()) {
+      navigate(medicationEditPath(med.id));
+      return;
+    }
     navigate('/', { state: { editMedicationId: med.id } });
   };
 

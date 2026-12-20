@@ -20,6 +20,8 @@ interface AddMedicationModalProps {
   editingMedication?: MedicationFormData | null;
   /** Session names from Settings (falls back to Morning/Lunch/Evening/Night if empty) */
   sessionOptions?: string[];
+  /** Dialog on desktop; full page chrome on mobile routes. */
+  layout?: 'dialog' | 'page';
 }
 
 /** One row in the course start/end log (edit modal only). */
@@ -77,6 +79,7 @@ export default function AddMedicationModal({
   onDelete,
   editingMedication,
   sessionOptions,
+  layout = 'dialog',
 }: AddMedicationModalProps) {
   const { showError } = useToast();
   const { confirm } = useConfirm();
@@ -290,45 +293,38 @@ export default function AddMedicationModal({
   if (!isOpen) return null;
 
   const sessionLabels = sessionOptions?.length ? sessionOptions : TIME_SLOTS;
-
-  return (
-    <Modal
-      isOpen={isOpen}
-      onClose={onClose}
-      size="lg"
-      title={editingMedication ? 'Edit medication' : 'Add medication'}
-      footer={
-        <div className="flex justify-between items-center gap-3">
-          {editingMedication && onDelete ? (
-            <Button
-              type="button"
-              variant="danger"
-              onClick={async () => {
-                const ok = await confirm({
-                  title: 'Delete medication',
-                  message: `Are you sure you want to delete ${formData.name}? This cannot be undone.`,
-                  confirmLabel: 'Delete',
-                  tone: 'danger',
-                });
-                if (ok) onDelete(editingMedication.id!);
-              }}
-            >
-              Delete
-            </Button>
-          ) : (
-            <span />
-          )}
-          <div className="flex gap-2 ml-auto">
-            <Button type="button" variant="secondary" onClick={onClose}>
-              Cancel
-            </Button>
-            <Button type="submit" form="add-medication-form">
-              Save
-            </Button>
-          </div>
-        </div>
-      }
-    >
+  const footer = (
+    <div className="flex justify-between items-center gap-3">
+      {editingMedication && onDelete ? (
+        <Button
+          type="button"
+          variant="danger"
+          onClick={async () => {
+            const ok = await confirm({
+              title: 'Delete medication',
+              message: `Are you sure you want to delete ${formData.name}? This cannot be undone.`,
+              confirmLabel: 'Delete',
+              tone: 'danger',
+            });
+            if (ok) onDelete(editingMedication.id!);
+          }}
+        >
+          Delete
+        </Button>
+      ) : (
+        <span />
+      )}
+      <div className="flex gap-2 ml-auto">
+        <Button type="button" variant="secondary" onClick={onClose}>
+          Cancel
+        </Button>
+        <Button type="submit" form="add-medication-form">
+          Save
+        </Button>
+      </div>
+    </div>
+  );
+  const form = (
         <form id="add-medication-form" onSubmit={handleSubmit} className="px-4 sm:px-6 py-5 space-y-6">
           <div>
             <label className="block text-sm font-semibold mb-2">Name</label>
@@ -346,7 +342,11 @@ export default function AddMedicationModal({
             <p className="text-xs text-gray-500 mb-2">
               Shown next to the name on the tracker (pill, capsule, inhaler, cream, and so on).
             </p>
-            <div className="grid grid-cols-3 sm:grid-cols-5 gap-2 max-h-56 overflow-y-auto pr-0.5">
+            <div
+              className={`grid grid-cols-3 sm:grid-cols-5 gap-2 pr-0.5 ${
+                layout === 'page' ? '' : 'max-h-56 overflow-y-auto'
+              }`}
+            >
               {MEDICATION_ICON_OPTIONS.map(({ key, label, Icon }) => {
                 const selected = formData.icon === key;
                 return (
@@ -911,6 +911,26 @@ export default function AddMedicationModal({
             )}
           </div>
         </form>
+  );
+
+  if (layout === 'page') {
+    return (
+      <div className="flex min-h-0 flex-1 flex-col">
+        <div className="app-shell-scroll min-h-0 flex-1 overflow-y-auto overscroll-contain">{form}</div>
+        <div className="shrink-0 border-t border-slate-100 bg-slate-50/80 p-4 sm:p-5">{footer}</div>
+      </div>
+    );
+  }
+
+  return (
+    <Modal
+      isOpen={isOpen}
+      onClose={onClose}
+      size="lg"
+      title={editingMedication ? 'Edit medication' : 'Add medication'}
+      footer={footer}
+    >
+      {form}
     </Modal>
   );
 }

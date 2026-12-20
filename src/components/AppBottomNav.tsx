@@ -2,7 +2,6 @@ import { useEffect } from 'react';
 import { NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { ClipboardList, NotebookPen, Pill, Plus, Settings } from 'lucide-react';
 import { historyHrefFromTracker } from '../utils/appNav';
-import { useBottomNav } from '../contexts/BottomNavContext';
 
 const tabClass = (active: boolean) =>
   `flex min-h-[56px] flex-col items-center justify-center gap-0.5 rounded-2xl px-1 text-[0.7rem] font-semibold touch-manipulation ${
@@ -12,19 +11,14 @@ const tabClass = (active: boolean) =>
 export default function AppBottomNav() {
   const location = useLocation();
   const navigate = useNavigate();
-  const { action } = useBottomNav();
-  const addActive = action === 'add';
-  const observeActive = action === 'observe';
-  const todayActive = location.pathname === '/' && !addActive && !observeActive;
+  const addActive = location.pathname === '/add' || location.pathname.startsWith('/medications/');
+  const observeActive = location.pathname === '/observe' || location.pathname.startsWith('/observe/');
+  const todayActive = location.pathname === '/';
 
   useEffect(() => {
     document.body.classList.add('has-app-bottom-nav');
     return () => document.body.classList.remove('has-app-bottom-nav');
   }, []);
-
-  const openTrackerAction = (state: { openAddMedication?: boolean; openObserve?: boolean }) => {
-    navigate('/', { state });
-  };
 
   return (
     <nav
@@ -42,26 +36,14 @@ export default function AppBottomNav() {
           <Pill className="h-5 w-5" aria-hidden />
           <span>Today</span>
         </button>
-        <button
-          type="button"
-          className={tabClass(addActive)}
-          aria-label="Add medication"
-          aria-pressed={addActive}
-          onClick={() => openTrackerAction({ openAddMedication: true })}
-        >
+        <NavLink to="/add" className={() => tabClass(addActive)} aria-label="Add medication">
           <Plus className="h-5 w-5" aria-hidden />
           <span>Add</span>
-        </button>
-        <button
-          type="button"
-          className={tabClass(observeActive)}
-          aria-label="Add an observation"
-          aria-pressed={observeActive}
-          onClick={() => openTrackerAction({ openObserve: true })}
-        >
+        </NavLink>
+        <NavLink to="/observe" className={() => tabClass(observeActive)} aria-label="Add an observation">
           <NotebookPen className="h-5 w-5" aria-hidden />
           <span>Observe</span>
-        </button>
+        </NavLink>
         <button
           type="button"
           className={tabClass(location.pathname === '/history')}

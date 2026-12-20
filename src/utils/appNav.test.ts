@@ -1,5 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { historyHrefFromTracker, isAppShellPath, rememberTrackerDate } from './appNav';
+import {
+  historyHrefFromTracker,
+  isAppShellPath,
+  medicationEditPath,
+  readRememberedTrackerDate,
+  rememberTrackerDate,
+} from './appNav';
 
 describe('app nav helpers', () => {
   const store = new Map<string, string>();
@@ -30,11 +36,25 @@ describe('app nav helpers', () => {
     expect(historyHrefFromTracker()).toBe('/history');
   });
 
-  it('treats tracker, history, and settings as app-shell routes', () => {
+  it('treats tracker, history, settings, add, and observe as app-shell routes', () => {
     expect(isAppShellPath('/')).toBe(true);
     expect(isAppShellPath('/history')).toBe(true);
     expect(isAppShellPath('/settings')).toBe(true);
+    expect(isAppShellPath('/add')).toBe(true);
+    expect(isAppShellPath('/observe')).toBe(true);
+    expect(isAppShellPath('/observe/seizure')).toBe(true);
+    expect(isAppShellPath('/observe/note')).toBe(true);
+    expect(isAppShellPath('/medications/abc/edit')).toBe(true);
     expect(isAppShellPath('/privacy')).toBe(false);
     expect(isAppShellPath('/terms')).toBe(false);
+  });
+
+  it('reads the remembered tracker date for observation pages', () => {
+    rememberTrackerDate(new Date(2026, 11, 20));
+    expect(readRememberedTrackerDate()).toEqual(new Date(2026, 11, 20));
+  });
+
+  it('builds a medication edit path', () => {
+    expect(medicationEditPath('med-1')).toBe('/medications/med-1/edit');
   });
 });

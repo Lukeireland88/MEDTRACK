@@ -31,6 +31,7 @@ interface LogSeizureModalProps {
     durationSeconds: number;
     notes: string | null;
   }) => void | Promise<void>;
+  layout?: 'dialog' | 'page';
 }
 
 export default function LogSeizureModal({
@@ -38,6 +39,7 @@ export default function LogSeizureModal({
   selectedDate,
   onClose,
   onConfirm,
+  layout = 'dialog',
 }: LogSeizureModalProps) {
   const { showError } = useToast();
   const defaultDateTime = useMemo(() => {
@@ -94,20 +96,13 @@ export default function LogSeizureModal({
         durationSeconds,
         notes: notes.trim() ? notes.trim() : null,
       });
-      onClose();
+      if (layout !== 'page') onClose();
     } finally {
       setSaving(false);
     }
   };
 
-  return (
-    <Modal
-      isOpen={isOpen}
-      onClose={onClose}
-      size="md"
-      title="Log seizure"
-      description="Record when it happened and how long it lasted."
-      footer={
+  const footer = (
         <div className="flex flex-wrap gap-2 justify-end">
           <Button type="button" variant="secondary" onClick={onClose}>
             Cancel
@@ -121,8 +116,8 @@ export default function LogSeizureModal({
             {saving ? 'Saving…' : 'Save'}
           </Button>
         </div>
-      }
-    >
+  );
+  const form = (
       <form id="log-seizure-form" onSubmit={submit} className="p-4 sm:p-5 space-y-4">
         <div>
           <label htmlFor="seizure-occurred" className="block text-xs font-semibold text-slate-600 mb-1">
@@ -181,6 +176,27 @@ export default function LogSeizureModal({
           />
         </div>
       </form>
+  );
+
+  if (layout === 'page') {
+    return (
+      <div className="flex min-h-0 flex-1 flex-col">
+        <div className="app-shell-scroll min-h-0 flex-1 overflow-y-auto overscroll-contain">{form}</div>
+        <div className="shrink-0 border-t border-slate-100 bg-slate-50/80 p-4 sm:p-5">{footer}</div>
+      </div>
+    );
+  }
+
+  return (
+    <Modal
+      isOpen={isOpen}
+      onClose={onClose}
+      size="md"
+      title="Log seizure"
+      description="Record when it happened and how long it lasted."
+      footer={footer}
+    >
+      {form}
     </Modal>
   );
 }

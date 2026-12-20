@@ -4,6 +4,8 @@ import { Pencil, Pill } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import type { MedicationWithSlots, TimeSlot } from '../types';
 import { sortMedicationSlotNames } from '../utils/timeSlotUtils';
+import { isMobileAppLayout } from '../hooks/useMobileAppLayout';
+import { medicationEditPath } from '../utils/appNav';
 import { useToast } from '../contexts/ToastContext';
 import Modal from './ui/Modal';
 import Button from './ui/Button';
@@ -137,6 +139,10 @@ export default function AllMedicationsModal({
       return;
     }
     onClose();
+    if (isMobileAppLayout()) {
+      navigate(medicationEditPath(med.id));
+      return;
+    }
     navigate('/', { state: { editMedicationId: med.id } });
   };
 

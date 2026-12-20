@@ -8,6 +8,7 @@ interface AddLogPickerModalProps {
   onClose: () => void;
   onPickSeizure: () => void;
   onPickNote: () => void;
+  layout?: 'dialog' | 'page';
 }
 
 export default function AddLogPickerModal({
@@ -15,21 +16,9 @@ export default function AddLogPickerModal({
   onClose,
   onPickSeizure,
   onPickNote,
+  layout = 'dialog',
 }: AddLogPickerModalProps) {
-  return (
-    <Modal
-      isOpen={isOpen}
-      onClose={onClose}
-      title="Observations"
-      description="Choose what you want to record."
-      footer={
-        <div className="flex justify-end">
-          <Button type="button" variant="secondary" onClick={onClose}>
-            Cancel
-          </Button>
-        </div>
-      }
-    >
+  const choices = (
       <div className="p-4 sm:p-5 space-y-3">
         <button
           type="button"
@@ -55,6 +44,38 @@ export default function AddLogPickerModal({
           <span className="text-sm text-amber-800">Visits + measurements</span>
         </button>
       </div>
+  );
+
+  if (layout === 'page') {
+    return (
+      <div className="flex min-h-0 flex-1 flex-col">
+        <div className="app-shell-scroll min-h-0 flex-1 overflow-y-auto overscroll-contain">{choices}</div>
+        <div className="shrink-0 border-t border-slate-100 bg-slate-50/80 p-4 sm:p-5">
+          <div className="flex justify-end">
+            <Button type="button" variant="secondary" onClick={onClose}>
+              Cancel
+            </Button>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <Modal
+      isOpen={isOpen}
+      onClose={onClose}
+      title="Observations"
+      description="Choose what you want to record."
+      footer={
+        <div className="flex justify-end">
+          <Button type="button" variant="secondary" onClick={onClose}>
+            Cancel
+          </Button>
+        </div>
+      }
+    >
+      {choices}
     </Modal>
   );
 }
