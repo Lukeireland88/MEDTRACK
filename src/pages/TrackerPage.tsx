@@ -1139,12 +1139,6 @@ export default function TrackerPage() {
   }, [selectedDate]);
 
   useEffect(() => {
-    if (!user) return;
-    document.documentElement.classList.add('tracker-shell-active');
-    return () => document.documentElement.classList.remove('tracker-shell-active');
-  }, [user]);
-
-  useEffect(() => {
     if (isModalOpen && !editingMedication) {
       setBottomNavAction('add');
       return;

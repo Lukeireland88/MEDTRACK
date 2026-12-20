@@ -92,9 +92,9 @@ export default function SettingsPage() {
   };
 
   return (
-    <div className={`${pageBg.className} app-page`} style={pageBg.style}>
-      <div className="mx-auto max-w-2xl px-2 py-3 sm:px-4 sm:py-6">
-        <header className="mb-6">
+    <div className="app-page app-shell-page" style={pageBg.style}>
+      <div className="app-shell-column mx-auto flex h-full max-w-2xl flex-col px-2 sm:px-4">
+        <header className="shrink-0 pb-4 pt-[max(0.75rem,env(safe-area-inset-top))] sm:pb-6 sm:pt-6">
           <Link
             to="/"
             className={`app-page-link mb-3 items-center gap-2 text-sm font-semibold transition-colors ${
@@ -118,6 +118,7 @@ export default function SettingsPage() {
           </div>
         </header>
 
+        <div className="app-shell-scroll min-h-0 flex-1 overflow-y-auto overscroll-contain">
         <ul className="space-y-3">
           <li>
             {user ? (
@@ -425,6 +426,7 @@ export default function SettingsPage() {
             </li>
           )}
         </ul>
+        </div>
       </div>
 
       <ManageTimeSlotsModal

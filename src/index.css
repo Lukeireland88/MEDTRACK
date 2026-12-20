@@ -75,6 +75,7 @@
     min-height: 0;
   }
 
+  .app-shell-page,
   .app-tracker-shell {
     height: 100%;
     max-height: 100%;
@@ -82,25 +83,27 @@
     overflow: hidden;
   }
 
+  .app-shell-scroll,
   .app-tracker-scroll {
     padding-bottom: 0.75rem;
   }
 
   @media (min-width: 640px) {
+    .app-shell-scroll,
     .app-tracker-scroll {
       padding-bottom: 1.5rem;
     }
   }
 }
 
-html.tracker-shell-active,
-html.tracker-shell-active body,
-html.tracker-shell-active #root {
+html.app-shell-active,
+html.app-shell-active body,
+html.app-shell-active #root {
   height: 100%;
   overflow: hidden;
 }
 
-html.tracker-shell-active #root {
+html.app-shell-active #root {
   display: flex;
   flex-direction: column;
 }
@@ -109,11 +112,13 @@ body.has-app-bottom-nav .app-page {
   padding-bottom: calc(5.75rem + env(safe-area-inset-bottom));
 }
 
-body.has-app-bottom-nav .app-page.app-tracker-shell {
+body.has-app-bottom-nav .app-page.app-tracker-shell,
+body.has-app-bottom-nav .app-shell-page {
   padding-bottom: 0;
 }
 
-body.has-app-bottom-nav .app-tracker-column {
+body.has-app-bottom-nav .app-tracker-column,
+body.has-app-bottom-nav .app-shell-column {
   padding-bottom: calc(5.75rem + env(safe-area-inset-bottom));
 }
 
@@ -126,7 +131,8 @@ body.has-app-bottom-nav .app-toast {
     padding-bottom: 0;
   }
 
-  body.has-app-bottom-nav .app-tracker-column {
+  body.has-app-bottom-nav .app-tracker-column,
+  body.has-app-bottom-nav .app-shell-column {
     padding-bottom: 0;
   }
 

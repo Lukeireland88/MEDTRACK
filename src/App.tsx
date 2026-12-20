@@ -1,3 +1,4 @@
+import { useEffect } from 'react';
 import { Routes, Route, useLocation } from 'react-router-dom';
 import TrackerPage from './pages/TrackerPage';
 import HistoryReportPage from './pages/HistoryReportPage';
@@ -23,6 +24,18 @@ export default function App() {
     dismissEmailConfirmation,
   } = useAuth();
 
+  const appShell =
+    !emailConfirmation &&
+    !passwordRecoveryPending &&
+    (location.pathname === '/settings' ||
+      location.pathname === '/history' ||
+      (Boolean(user) && location.pathname === '/'));
+
+  useEffect(() => {
+    document.documentElement.classList.toggle('app-shell-active', appShell);
+    return () => document.documentElement.classList.remove('app-shell-active');
+  }, [appShell]);
+
   if (emailConfirmation) {
     return (
       <EmailConfirmationScreen
@@ -38,10 +51,8 @@ export default function App() {
     return <PasswordRecoveryScreen />;
   }
 
-  const trackerShell = Boolean(user) && location.pathname === '/';
-
   return (
-    <div className={trackerShell ? 'app-root-shell' : undefined}>
+    <div className={appShell ? 'app-root-shell' : undefined}>
       {!isSupabaseConfigured && (
         <div className="bg-amber-100 border-b border-amber-300 text-amber-950 px-3 py-2 text-sm text-center">
           Supabase URL/key were not set at build time. Add{' '}
@@ -52,7 +63,7 @@ export default function App() {
       {authCallbackNotice && (
         <AuthCallbackBanner notice={authCallbackNotice} onDismiss={dismissAuthCallbackNotice} />
       )}
-      <div className={trackerShell ? 'app-root-main' : undefined}>
+      <div className={appShell ? 'app-root-main' : undefined}>
         <Routes>
           <Route path="/" element={<TrackerPage />} />
           <Route path="/history" element={<HistoryReportPage />} />
