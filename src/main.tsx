@@ -6,6 +6,7 @@ import { AuthProvider } from './contexts/AuthContext';
 import { PreferencesProvider } from './contexts/PreferencesContext';
 import { ConfirmProvider } from './contexts/ConfirmContext';
 import { ToastProvider } from './contexts/ToastContext';
+import { BottomNavProvider } from './contexts/BottomNavContext';
 import './index.css';
 
 const baseUrl = import.meta.env.BASE_URL;
@@ -19,7 +20,9 @@ createRoot(document.getElementById('root')!).render(
         <PreferencesProvider>
           <ToastProvider>
             <ConfirmProvider>
-              <App />
+              <BottomNavProvider>
+                <App />
+              </BottomNavProvider>
             </ConfirmProvider>
           </ToastProvider>
         </PreferencesProvider>

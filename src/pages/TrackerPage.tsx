@@ -17,6 +17,7 @@ import {
   sortMedicationSlotNames,
 } from '../utils/timeSlotUtils';
 import { useAuth } from '../contexts/AuthContext';
+import { useBottomNav } from '../contexts/BottomNavContext';
 import { usePageBackgroundProps } from '../contexts/PreferencesContext';
 import { useToast } from '../contexts/ToastContext';
 import { useConfirm } from '../contexts/ConfirmContext';
@@ -45,6 +46,7 @@ export default function TrackerPage() {
   const location = useLocation();
   const navigate = useNavigate();
   const { user, loading: authLoading } = useAuth();
+  const { setAction: setBottomNavAction } = useBottomNav();
   const pageBg = usePageBackgroundProps();
   const { showError } = useToast();
   const { confirm } = useConfirm();
@@ -1141,6 +1143,29 @@ export default function TrackerPage() {
     document.documentElement.classList.add('tracker-shell-active');
     return () => document.documentElement.classList.remove('tracker-shell-active');
   }, [user]);
+
+  useEffect(() => {
+    if (isModalOpen && !editingMedication) {
+      setBottomNavAction('add');
+      return;
+    }
+    if (addLogPickerOpen || logSeizureOpen || addEventOpen) {
+      setBottomNavAction('observe');
+      return;
+    }
+    setBottomNavAction(null);
+  }, [
+    isModalOpen,
+    editingMedication,
+    addLogPickerOpen,
+    logSeizureOpen,
+    addEventOpen,
+    setBottomNavAction,
+  ]);
+
+  useEffect(() => {
+    return () => setBottomNavAction(null);
+  }, [setBottomNavAction]);
 
   /** Open add/observe/edit flows when arriving from the bottom bar or Settings. */
   useEffect(() => {
