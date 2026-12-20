@@ -62,9 +62,58 @@
   .app-page {
     padding-bottom: 0;
   }
+
+  .app-root-shell {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    min-height: 0;
+  }
+
+  .app-root-main {
+    flex: 1;
+    min-height: 0;
+  }
+
+  .app-tracker-shell {
+    height: 100%;
+    max-height: 100%;
+    min-height: 0;
+    overflow: hidden;
+  }
+
+  .app-tracker-scroll {
+    padding-bottom: 0.75rem;
+  }
+
+  @media (min-width: 640px) {
+    .app-tracker-scroll {
+      padding-bottom: 1.5rem;
+    }
+  }
+}
+
+html.tracker-shell-active,
+html.tracker-shell-active body,
+html.tracker-shell-active #root {
+  height: 100%;
+  overflow: hidden;
+}
+
+html.tracker-shell-active #root {
+  display: flex;
+  flex-direction: column;
 }
 
 body.has-app-bottom-nav .app-page {
+  padding-bottom: calc(5.75rem + env(safe-area-inset-bottom));
+}
+
+body.has-app-bottom-nav .app-page.app-tracker-shell {
+  padding-bottom: 0;
+}
+
+body.has-app-bottom-nav .app-tracker-scroll {
   padding-bottom: calc(5.75rem + env(safe-area-inset-bottom));
 }
 
@@ -75,6 +124,10 @@ body.has-app-bottom-nav .app-toast {
 @media (min-width: 1024px) {
   body.has-app-bottom-nav .app-page {
     padding-bottom: 0;
+  }
+
+  body.has-app-bottom-nav .app-tracker-scroll {
+    padding-bottom: 1.5rem;
   }
 
   body.has-app-bottom-nav .app-toast {

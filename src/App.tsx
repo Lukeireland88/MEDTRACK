@@ -38,8 +38,10 @@ export default function App() {
     return <PasswordRecoveryScreen />;
   }
 
+  const trackerShell = Boolean(user) && location.pathname === '/';
+
   return (
-    <>
+    <div className={trackerShell ? 'app-root-shell' : undefined}>
       {!isSupabaseConfigured && (
         <div className="bg-amber-100 border-b border-amber-300 text-amber-950 px-3 py-2 text-sm text-center">
           Supabase URL/key were not set at build time. Add{' '}
@@ -50,14 +52,16 @@ export default function App() {
       {authCallbackNotice && (
         <AuthCallbackBanner notice={authCallbackNotice} onDismiss={dismissAuthCallbackNotice} />
       )}
-      <Routes>
-        <Route path="/" element={<TrackerPage />} />
-        <Route path="/history" element={<HistoryReportPage />} />
-        <Route path="/settings" element={<SettingsPage />} />
-        <Route path="/privacy" element={<PrivacyPage />} />
-        <Route path="/terms" element={<TermsPage />} />
-      </Routes>
+      <div className={trackerShell ? 'app-root-main' : undefined}>
+        <Routes>
+          <Route path="/" element={<TrackerPage />} />
+          <Route path="/history" element={<HistoryReportPage />} />
+          <Route path="/settings" element={<SettingsPage />} />
+          <Route path="/privacy" element={<PrivacyPage />} />
+          <Route path="/terms" element={<TermsPage />} />
+        </Routes>
+      </div>
       {user && isAppShellPath(location.pathname) && <AppBottomNav />}
-    </>
+    </div>
   );
 }
