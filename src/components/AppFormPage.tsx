@@ -22,8 +22,8 @@ export default function AppFormPage({
 
   return (
     <div className="app-page app-shell-page" style={pageBg.style}>
-      <div className="app-shell-column mx-auto flex h-full max-w-2xl flex-col px-2 sm:px-4">
-        <header className="shrink-0 pb-3 pt-[max(0.75rem,env(safe-area-inset-top))] sm:pb-4 sm:pt-6">
+      <div className="app-shell-column mx-auto flex h-full flex-col px-2 sm:px-4">
+        <header className="shrink-0 pb-4 pt-[max(0.75rem,env(safe-area-inset-top))] sm:pb-6 sm:pt-6">
           <Link
             to={backTo}
             className="app-page-link mb-3 inline-flex items-center gap-2 text-sm font-semibold transition-colors"
@@ -44,7 +44,7 @@ export default function AppFormPage({
             </div>
           </div>
         </header>
-        <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-2xl surface-glass">
+        <div className="mb-3 flex min-h-0 flex-1 flex-col overflow-hidden rounded-2xl surface-glass sm:mb-6">
           {children}
         </div>
       </div>

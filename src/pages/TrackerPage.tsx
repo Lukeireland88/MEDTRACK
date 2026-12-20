@@ -964,7 +964,7 @@ export default function TrackerPage() {
 
   return (
     <div className="app-page app-tracker-shell" style={pageBg.style}>
-      <div className="app-tracker-column mx-auto flex h-full max-w-4xl flex-col px-2 sm:px-4">
+      <div className="app-tracker-column mx-auto flex h-full flex-col px-2 sm:px-4">
         <header className="shrink-0 pb-3 pt-[max(0.75rem,env(safe-area-inset-top))] sm:pb-4 sm:pt-6">
           <div className="mb-3 flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
             <div className="flex min-w-0 flex-1 items-center gap-3">

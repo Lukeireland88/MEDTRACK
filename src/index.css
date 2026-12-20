@@ -83,6 +83,12 @@
     overflow: hidden;
   }
 
+  .app-shell-column,
+  .app-tracker-column {
+    width: 100%;
+    max-width: 56rem;
+  }
+
   .app-shell-scroll,
   .app-tracker-scroll {
     padding-bottom: 0.75rem;

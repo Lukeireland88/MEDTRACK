@@ -763,7 +763,7 @@ export default function HistoryReportPage() {
 
   return (
     <div className="app-page app-shell-page" style={pageBg.style}>
-      <div className="app-shell-column mx-auto flex h-full max-w-5xl flex-col px-2 sm:px-4">
+      <div className="app-shell-column mx-auto flex h-full flex-col px-2 sm:px-4">
         <EditTimelineEventModal
           isOpen={Boolean(editingNote)}
           initial={editingNote}

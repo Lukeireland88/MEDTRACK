@@ -93,7 +93,7 @@ export default function SettingsPage() {
 
   return (
     <div className="app-page app-shell-page" style={pageBg.style}>
-      <div className="app-shell-column mx-auto flex h-full max-w-2xl flex-col px-2 sm:px-4">
+      <div className="app-shell-column mx-auto flex h-full flex-col px-2 sm:px-4">
         <header className="shrink-0 pb-4 pt-[max(0.75rem,env(safe-area-inset-top))] sm:pb-6 sm:pt-6">
           <Link
             to="/"

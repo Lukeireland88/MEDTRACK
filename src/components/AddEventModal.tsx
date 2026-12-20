@@ -396,7 +396,7 @@ export default function AddEventModal({
     return (
       <div className="flex min-h-0 flex-1 flex-col">
         <div className="app-shell-scroll min-h-0 flex-1 overflow-y-auto overscroll-contain">{form}</div>
-        <div className="shrink-0 border-t border-slate-100 bg-slate-50/80 p-4 sm:p-5">{footer}</div>
+        <div className="shrink-0 border-t border-white/60 p-4 sm:p-5">{footer}</div>
       </div>
     );
   }
