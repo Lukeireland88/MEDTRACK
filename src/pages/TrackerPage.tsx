@@ -4,7 +4,6 @@ import { ClipboardList, Plus, NotebookPen, Pill, Settings } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import { DosingMode, MedicationDoseEvent, MedicationWithSlots, SlotDoseState, TimeSlot } from '../types';
 import {
-  formatDateLine,
   getDefaultTimeSlot,
   toDateInputValue,
   toLocalDateKey,
@@ -1217,8 +1216,8 @@ export default function TrackerPage() {
     <div className="app-page app-tracker-shell" style={pageBg.style}>
       <div className="app-tracker-column mx-auto flex h-full max-w-4xl flex-col px-2 sm:px-4">
         <header className="shrink-0 pb-3 pt-[max(0.75rem,env(safe-area-inset-top))] sm:pb-4 sm:pt-6">
-          <div className="mb-3 flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
-            <div className="flex min-w-0 flex-1 items-start gap-3">
+          <div className="mb-3 flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+            <div className="flex min-w-0 flex-1 items-center gap-3">
               <div
                 className="flex h-11 w-11 sm:h-12 sm:w-12 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-brand-500 via-brand-600 to-brand-800 text-white shadow-brand-sm"
                 aria-hidden
@@ -1229,7 +1228,7 @@ export default function TrackerPage() {
                 <h1 className="app-page-title text-2xl sm:text-3xl font-bold leading-tight tracking-tight">
                   {toLocalDateKey(selectedDate) === toLocalDateKey(new Date())
                     ? "Today's medications"
-                    : `Medications for ${formatDateLine(selectedDate).fullDate}`}
+                    : 'Medications'}
                 </h1>
               </div>
             </div>
