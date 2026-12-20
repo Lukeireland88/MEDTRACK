@@ -26,7 +26,9 @@ export default function AppFormPage({
         <header className="shrink-0 pb-4 pt-[max(0.75rem,env(safe-area-inset-top))] sm:pb-6 sm:pt-6">
           <Link
             to={backTo}
-            className="app-page-link mb-3 inline-flex items-center gap-2 text-sm font-semibold transition-colors"
+            className={`app-page-link mb-3 items-center gap-2 text-sm font-semibold transition-colors ${
+              backTo === '/' ? 'hidden lg:inline-flex' : 'inline-flex'
+            }`}
           >
             <ArrowLeft className="h-4 w-4" />
             {backLabel}
