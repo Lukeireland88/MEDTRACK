@@ -1215,7 +1215,7 @@ export default function TrackerPage() {
 
   return (
     <div className="app-page app-tracker-shell" style={pageBg.style}>
-      <div className="mx-auto flex h-full max-w-4xl flex-col px-2 sm:px-4">
+      <div className="app-tracker-column mx-auto flex h-full max-w-4xl flex-col px-2 sm:px-4">
         <header className="shrink-0 pb-3 pt-[max(0.75rem,env(safe-area-inset-top))] sm:pb-4 sm:pt-6">
           <div className="mb-3 flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
             <div className="flex min-w-0 flex-1 items-start gap-3">
@@ -1268,24 +1268,24 @@ export default function TrackerPage() {
           <DateNav selectedDate={selectedDate} onDateChange={setSelectedDate} />
         </header>
 
-        <div className="app-tracker-scroll min-h-0 flex-1 overflow-y-auto overscroll-contain">
-          {loadError && (
-            <div
-              className="mb-3 rounded-xl border border-rose-200 bg-rose-50 px-3 py-2.5 text-sm text-rose-900 flex flex-wrap items-center justify-between gap-2"
-              role="alert"
+        {loadError && (
+          <div
+            className="mb-3 shrink-0 rounded-xl border border-rose-200 bg-rose-50 px-3 py-2.5 text-sm text-rose-900 flex flex-wrap items-center justify-between gap-2"
+            role="alert"
+          >
+            <span>{loadError}</span>
+            <Button
+              size="sm"
+              variant="secondary"
+              onClick={() => void loadMedications()}
             >
-              <span>{loadError}</span>
-              <Button
-                size="sm"
-                variant="secondary"
-                onClick={() => void loadMedications()}
-              >
-                Retry
-              </Button>
-            </div>
-          )}
+              Retry
+            </Button>
+          </div>
+        )}
 
-          <section className="overflow-hidden rounded-2xl surface-glass">
+        <section className="mb-3 flex min-h-0 flex-1 flex-col overflow-hidden rounded-2xl surface-glass sm:mb-6">
+          <div className="shrink-0">
             <TimeSlotPicker
               selectedTimeSlot={selectedTimeSlot}
               onTimeSlotChange={setSelectedTimeSlot}
@@ -1293,6 +1293,8 @@ export default function TrackerPage() {
               reorderMode={reorderMode}
               onToggleReorder={() => setReorderMode((v) => !v)}
             />
+          </div>
+          <div className="app-tracker-scroll min-h-0 flex-1 overflow-y-auto overscroll-contain">
             <Notices
               medications={medications}
               selectedDate={selectedDate}
@@ -1316,8 +1318,8 @@ export default function TrackerPage() {
               onAddMedication={handleAddMedication}
               sessionLabel={availableTimeSlots.length > 0 ? selectedTimeSlot : ''}
             />
-          </section>
-        </div>
+          </div>
+        </section>
       </div>
 
       <AddMedicationModal

@@ -113,7 +113,7 @@ body.has-app-bottom-nav .app-page.app-tracker-shell {
   padding-bottom: 0;
 }
 
-body.has-app-bottom-nav .app-tracker-scroll {
+body.has-app-bottom-nav .app-tracker-column {
   padding-bottom: calc(5.75rem + env(safe-area-inset-bottom));
 }
 
@@ -126,8 +126,8 @@ body.has-app-bottom-nav .app-toast {
     padding-bottom: 0;
   }
 
-  body.has-app-bottom-nav .app-tracker-scroll {
-    padding-bottom: 1.5rem;
+  body.has-app-bottom-nav .app-tracker-column {
+    padding-bottom: 0;
   }
 
   body.has-app-bottom-nav .app-toast {
