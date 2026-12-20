@@ -58,6 +58,28 @@
   :root[data-app-bg-tone='dark'] .app-page-link:hover {
     color: rgb(var(--brand-200-rgb, 191 219 254));
   }
+
+  .app-page {
+    padding-bottom: 0;
+  }
+}
+
+body.has-app-bottom-nav .app-page {
+  padding-bottom: calc(5.75rem + env(safe-area-inset-bottom));
+}
+
+body.has-app-bottom-nav .app-toast {
+  bottom: calc(5.75rem + env(safe-area-inset-bottom));
+}
+
+@media (min-width: 1024px) {
+  body.has-app-bottom-nav .app-page {
+    padding-bottom: 0;
+  }
+
+  body.has-app-bottom-nav .app-toast {
+    bottom: 1rem;
+  }
 }
 
 @media (max-width: 480px) {

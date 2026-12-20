@@ -54,7 +54,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
     <ToastContext.Provider value={value}>
       {children}
       <div
-        className="fixed bottom-4 left-1/2 z-[100] flex w-[min(100%-1.5rem,24rem)] -translate-x-1/2 flex-col gap-2 pointer-events-none"
+        className="app-toast fixed bottom-4 left-1/2 z-[100] flex w-[min(100%-1.5rem,24rem)] -translate-x-1/2 flex-col gap-2 pointer-events-none"
         aria-live="polite"
         aria-relevant="additions"
       >

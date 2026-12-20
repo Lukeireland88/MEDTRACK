@@ -762,7 +762,7 @@ export default function HistoryReportPage() {
   };
 
   return (
-    <div className={pageBg.className} style={pageBg.style}>
+    <div className={`${pageBg.className} app-page`} style={pageBg.style}>
       <div className="max-w-5xl mx-auto px-2 sm:px-4 py-3 sm:py-6">
         <EditTimelineEventModal
           isOpen={Boolean(editingNote)}
@@ -774,7 +774,9 @@ export default function HistoryReportPage() {
         <header className="mb-4 sm:mb-6">
           <Link
             to="/"
-            className="app-page-link inline-flex items-center gap-2 text-sm font-semibold mb-3 transition-colors"
+            className={`app-page-link mb-3 items-center gap-2 text-sm font-semibold transition-colors ${
+              user ? 'hidden lg:inline-flex' : 'inline-flex'
+            }`}
           >
             <ArrowLeft className="w-4 h-4" />
             Back to tracker

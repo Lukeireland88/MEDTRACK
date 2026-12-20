@@ -1,0 +1,40 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { historyHrefFromTracker, isAppShellPath, rememberTrackerDate } from './appNav';
+
+describe('app nav helpers', () => {
+  const store = new Map<string, string>();
+
+  beforeEach(() => {
+    store.clear();
+    vi.stubGlobal('sessionStorage', {
+      getItem: (key: string) => store.get(key) ?? null,
+      setItem: (key: string, value: string) => {
+        store.set(key, value);
+      },
+      clear: () => {
+        store.clear();
+      },
+    });
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it('builds a history link from the remembered tracker date', () => {
+    rememberTrackerDate(new Date(2026, 11, 20));
+    expect(historyHrefFromTracker()).toBe('/history?date=2026-12-20');
+  });
+
+  it('falls back to /history when no tracker date is stored', () => {
+    expect(historyHrefFromTracker()).toBe('/history');
+  });
+
+  it('treats tracker, history, and settings as app-shell routes', () => {
+    expect(isAppShellPath('/')).toBe(true);
+    expect(isAppShellPath('/history')).toBe(true);
+    expect(isAppShellPath('/settings')).toBe(true);
+    expect(isAppShellPath('/privacy')).toBe(false);
+    expect(isAppShellPath('/terms')).toBe(false);
+  });
+});

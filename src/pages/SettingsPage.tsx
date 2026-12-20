@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Archive, ArrowLeft, Download, Hand, ListOrdered, Lock, Paintbrush, Pill, Settings, Shield, Trash2 } from 'lucide-react';
+import { Archive, ArrowLeft, Download, Hand, ListOrdered, Lock, LogOut, Paintbrush, Pill, Settings, Shield, Trash2 } from 'lucide-react';
 import ManageTimeSlotsModal from '../components/ManageTimeSlotsModal';
 import EndedCoursesModal from '../components/EndedCoursesModal';
 import AllMedicationsModal from '../components/AllMedicationsModal';
@@ -28,7 +28,7 @@ const BACKGROUND_PRESETS = [
 type AuthModalMode = 'signin' | 'updatePassword';
 
 export default function SettingsPage() {
-  const { user, deleteAccount } = useAuth();
+  const { user, deleteAccount, signOut } = useAuth();
   const { showToast, showError } = useToast();
   const { handedness, setHandedness, backgroundColor, setBackgroundColor, resetBackgroundColor } =
     usePreferences();
@@ -92,12 +92,14 @@ export default function SettingsPage() {
   };
 
   return (
-    <div className={pageBg.className} style={pageBg.style}>
+    <div className={`${pageBg.className} app-page`} style={pageBg.style}>
       <div className="mx-auto max-w-2xl px-2 py-3 sm:px-4 sm:py-6">
         <header className="mb-6">
           <Link
             to="/"
-            className="app-page-link mb-3 inline-flex items-center gap-2 text-sm font-semibold transition-colors"
+            className={`app-page-link mb-3 items-center gap-2 text-sm font-semibold transition-colors ${
+              user ? 'hidden lg:inline-flex' : 'inline-flex'
+            }`}
           >
             <ArrowLeft className="h-4 w-4" />
             Back to tracker
@@ -400,6 +402,28 @@ export default function SettingsPage() {
               </div>
             </div>
           </li>
+          {user && (
+            <li>
+              <button
+                type="button"
+                onClick={() => void signOut()}
+                className="flex w-full items-start gap-4 rounded-2xl surface-glass-interactive p-4 text-left"
+              >
+                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-slate-100 text-slate-700">
+                  <LogOut className="h-5 w-5" aria-hidden />
+                </div>
+                <div className="min-w-0 flex-1">
+                  <div className="font-semibold text-slate-900">Sign out</div>
+                  <p className="mt-0.5 text-sm text-slate-600">
+                    Sign out of My Meds Record on this device.
+                  </p>
+                  <span className="mt-2 inline-block text-sm font-semibold text-brand-700">
+                    Sign out →
+                  </span>
+                </div>
+              </button>
+            </li>
+          )}
         </ul>
       </div>
 

@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { Plus, LogOut, NotebookPen, Pill, Settings } from 'lucide-react';
+import { ClipboardList, Plus, NotebookPen, Pill, Settings } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import { DosingMode, MedicationDoseEvent, MedicationWithSlots, SlotDoseState, TimeSlot } from '../types';
 import {
   formatDateLine,
   getDefaultTimeSlot,
+  toDateInputValue,
   toLocalDateKey,
   toLocalDateOnly,
 } from '../utils/dateUtils';
@@ -39,11 +40,12 @@ import {
   evaluateDoseLimits,
   type DoseLimitViolation,
 } from '../utils/doseLimitUtils';
+import { rememberTrackerDate } from '../utils/appNav';
 
 export default function TrackerPage() {
   const location = useLocation();
   const navigate = useNavigate();
-  const { user, loading: authLoading, signOut } = useAuth();
+  const { user, loading: authLoading } = useAuth();
   const pageBg = usePageBackgroundProps();
   const { showError } = useToast();
   const { confirm } = useConfirm();
@@ -1131,10 +1133,33 @@ export default function TrackerPage() {
     await loadMedications({ silent: true });
   };
 
-  /** Open edit modal when navigating from Settings → Ended courses → Edit */
   useEffect(() => {
-    const editId = (location.state as { editMedicationId?: string } | null)?.editMedicationId;
-    if (!editId || !user || authLoading) return;
+    rememberTrackerDate(selectedDate);
+  }, [selectedDate]);
+
+  /** Open add/observe/edit flows when arriving from the bottom bar or Settings. */
+  useEffect(() => {
+    const state = location.state as {
+      editMedicationId?: string;
+      openAddMedication?: boolean;
+      openObserve?: boolean;
+    } | null;
+    if (!user || authLoading || !state) return;
+
+    if (state.openAddMedication) {
+      navigate('.', { replace: true, state: {} });
+      handleAddMedication();
+      return;
+    }
+
+    if (state.openObserve) {
+      navigate('.', { replace: true, state: {} });
+      setAddLogPickerOpen(true);
+      return;
+    }
+
+    const editId = state.editMedicationId;
+    if (!editId) return;
 
     let cancelled = false;
     (async () => {
@@ -1154,7 +1179,7 @@ export default function TrackerPage() {
 
   if (authLoading || (user && loading)) {
     return (
-      <div className={`${pageBg.className} flex items-center justify-center`} style={pageBg.style}>
+      <div className={`${pageBg.className} app-page flex items-center justify-center`} style={pageBg.style}>
         <div className="text-slate-500 text-sm font-medium animate-pulse">Loading…</div>
       </div>
     );
@@ -1183,7 +1208,7 @@ export default function TrackerPage() {
   }
 
   return (
-    <div className={pageBg.className} style={pageBg.style}>
+    <div className={`${pageBg.className} app-page`} style={pageBg.style}>
       <div className="max-w-4xl mx-auto px-2 sm:px-4 py-3 sm:py-6">
         <header className="mb-3 sm:mb-4">
           <div className="mb-3 flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
@@ -1202,19 +1227,26 @@ export default function TrackerPage() {
                 </h1>
               </div>
             </div>
-            <div className="flex shrink-0 flex-wrap items-center justify-end gap-2 sm:flex-nowrap">
+            <div className="hidden shrink-0 flex-wrap items-center justify-end gap-2 lg:flex lg:flex-nowrap">
               <Link
                 to="/settings"
                 className="inline-flex items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-3 sm:px-4 py-2 text-sm sm:text-base font-semibold text-slate-800 hover:bg-slate-50 active:translate-y-px touch-manipulation whitespace-nowrap"
                 title="Settings"
               >
                 <Settings className="w-4 h-4 sm:w-5 sm:h-5 shrink-0" aria-hidden />
-                <span className="hidden sm:inline">Settings</span>
+                Settings
               </Link>
-              <Button onClick={handleAddMedication} className="flex-1 sm:flex-none whitespace-nowrap">
+              <Link
+                to={`/history?date=${toDateInputValue(selectedDate)}`}
+                className="inline-flex items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-3 sm:px-4 py-2 text-sm sm:text-base font-semibold text-slate-800 hover:bg-slate-50 active:translate-y-px touch-manipulation whitespace-nowrap"
+                title="View history across all medications"
+              >
+                <ClipboardList className="w-4 h-4 sm:w-5 sm:h-5 shrink-0" aria-hidden />
+                History
+              </Link>
+              <Button onClick={handleAddMedication} className="whitespace-nowrap">
                 <Plus className="w-4 h-4 sm:w-5 sm:h-5" />
-                <span className="hidden sm:inline">Add medication</span>
-                <span className="sm:hidden">Add</span>
+                Add medication
               </Button>
               <Button
                 variant="dark"
@@ -1223,11 +1255,7 @@ export default function TrackerPage() {
                 className="whitespace-nowrap"
               >
                 <NotebookPen className="w-4 h-4 sm:w-5 sm:h-5" />
-                <span className="hidden sm:inline">Observations</span>
-                <span className="sm:hidden">Observe</span>
-              </Button>
-              <Button variant="ghost" onClick={signOut} title="Sign out" aria-label="Sign out">
-                <LogOut className="w-4 h-4 sm:w-5 sm:h-5" />
+                Observations
               </Button>
             </div>
           </div>

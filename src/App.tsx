@@ -1,4 +1,4 @@
-import { Routes, Route } from 'react-router-dom';
+import { Routes, Route, useLocation } from 'react-router-dom';
 import TrackerPage from './pages/TrackerPage';
 import HistoryReportPage from './pages/HistoryReportPage';
 import SettingsPage from './pages/SettingsPage';
@@ -9,9 +9,13 @@ import { useAuth } from './contexts/AuthContext';
 import AuthCallbackBanner from './components/AuthCallbackBanner';
 import EmailConfirmationScreen from './components/EmailConfirmationScreen';
 import PasswordRecoveryScreen from './components/PasswordRecoveryScreen';
+import AppBottomNav from './components/AppBottomNav';
+import { isAppShellPath } from './utils/appNav';
 
 export default function App() {
+  const location = useLocation();
   const {
+    user,
     emailConfirmation,
     passwordRecoveryPending,
     authCallbackNotice,
@@ -53,6 +57,7 @@ export default function App() {
         <Route path="/privacy" element={<PrivacyPage />} />
         <Route path="/terms" element={<TermsPage />} />
       </Routes>
+      {user && isAppShellPath(location.pathname) && <AppBottomNav />}
     </>
   );
 }
