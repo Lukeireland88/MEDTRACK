@@ -22,6 +22,7 @@ function ObservePickerScreen() {
       backTo="/"
       backLabel="Back to today"
       icon={<NotebookPen className="h-6 w-6 sm:h-7 sm:w-7" strokeWidth={2} />}
+      framed={false}
     >
       <AddLogPickerModal
         isOpen

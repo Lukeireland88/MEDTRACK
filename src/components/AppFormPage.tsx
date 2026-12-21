@@ -9,6 +9,7 @@ export default function AppFormPage({
   backTo,
   backLabel,
   icon,
+  framed = true,
   children,
 }: {
   title: string;
@@ -16,6 +17,7 @@ export default function AppFormPage({
   backTo: string;
   backLabel: string;
   icon: ReactNode;
+  framed?: boolean;
   children: ReactNode;
 }) {
   const pageBg = usePageBackgroundProps();
@@ -46,9 +48,13 @@ export default function AppFormPage({
             </div>
           </div>
         </header>
-        <div className="mb-3 flex min-h-0 flex-1 flex-col overflow-hidden rounded-2xl surface-glass sm:mb-6">
-          {children}
-        </div>
+        {framed ? (
+          <div className="mb-3 flex min-h-0 flex-1 flex-col overflow-hidden rounded-2xl surface-glass sm:mb-6">
+            {children}
+          </div>
+        ) : (
+          <div className="mb-3 flex min-h-0 flex-1 flex-col sm:mb-6">{children}</div>
+        )}
       </div>
     </div>
   );

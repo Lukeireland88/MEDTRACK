@@ -48,15 +48,26 @@ export default function AddLogPickerModal({
 
   if (layout === 'page') {
     return (
-      <div className="flex min-h-0 flex-1 flex-col">
-        <div className="app-shell-scroll min-h-0 flex-1 overflow-y-auto overscroll-contain">{choices}</div>
-        <div className="shrink-0 border-t border-white/60 p-4 sm:p-5">
-          <div className="flex justify-end">
-            <Button type="button" variant="secondary" onClick={onClose}>
-              Cancel
-            </Button>
-          </div>
-        </div>
+      <div className="flex min-h-0 flex-1 flex-col gap-3">
+        <button
+          type="button"
+          onClick={onPickSeizure}
+          className={`flex min-h-[8.5rem] flex-1 flex-col items-start justify-center gap-2 rounded-2xl border p-5 text-left shadow-brand-sm touch-manipulation ${statusTone.seizure.border} ${statusTone.seizure.softBg} hover:bg-purple-100`}
+        >
+          <Activity className={`h-8 w-8 ${statusTone.seizure.text}`} aria-hidden />
+          <span className={`text-xl font-bold ${statusTone.seizure.text}`}>Seizure</span>
+          <span className="text-sm text-purple-800">Record when it happened, how long it lasted, and any notes.</span>
+        </button>
+
+        <button
+          type="button"
+          onClick={onPickNote}
+          className={`flex min-h-[8.5rem] flex-1 flex-col items-start justify-center gap-2 rounded-2xl border p-5 text-left shadow-brand-sm touch-manipulation ${statusTone.note.border} ${statusTone.note.softBg} hover:bg-amber-100`}
+        >
+          <StickyNote className={`h-8 w-8 ${statusTone.note.text}`} aria-hidden />
+          <span className={`text-xl font-bold ${statusTone.note.text}`}>Note / measurement</span>
+          <span className="text-sm text-amber-800">Record a note, visit, or measurement such as pulse or temperature.</span>
+        </button>
       </div>
     );
   }
