@@ -102,23 +102,28 @@ export default function LogSeizureModal({
     }
   };
 
+  const pageLayout = layout === 'page';
   const footer = (
-        <div className="flex flex-wrap gap-2 justify-end">
-          <Button type="button" variant="secondary" onClick={onClose}>
+        <div className={pageLayout ? 'grid grid-cols-2 gap-2' : 'flex flex-wrap gap-2 justify-end'}>
+          <Button type="button" variant="secondary" onClick={onClose} className={pageLayout ? 'w-full' : ''}>
             Cancel
           </Button>
           <Button
             type="submit"
             form="log-seizure-form"
             disabled={saving}
-            className="!bg-purple-700 hover:!bg-purple-800 shadow-none"
+            className={`!bg-purple-700 hover:!bg-purple-800 shadow-none ${pageLayout ? 'w-full' : ''}`}
           >
             {saving ? 'Saving…' : 'Save'}
           </Button>
         </div>
   );
   const form = (
-      <form id="log-seizure-form" onSubmit={submit} className="p-4 sm:p-5 space-y-4">
+      <form
+        id="log-seizure-form"
+        onSubmit={submit}
+        className={pageLayout ? 'app-form-fields flex min-h-full flex-col p-4 sm:p-5 space-y-4' : 'p-4 sm:p-5 space-y-4'}
+      >
         <div>
           <label htmlFor="seizure-occurred" className="block text-xs font-semibold text-slate-600 mb-1">
             When
@@ -162,7 +167,7 @@ export default function LogSeizureModal({
           </div>
         </div>
 
-        <div>
+        <div className={pageLayout ? 'flex min-h-[10rem] flex-1 flex-col' : ''}>
           <label htmlFor="seizure-notes" className="block text-xs font-semibold text-slate-600 mb-1">
             Notes (optional)
           </label>
@@ -171,7 +176,9 @@ export default function LogSeizureModal({
             value={notes}
             onChange={(e) => setNotes(e.target.value)}
             rows={3}
-            className="w-full px-3 py-2 border border-slate-300 rounded-xl text-sm"
+            className={`w-full px-3 py-2 border border-slate-300 rounded-xl text-sm ${
+              pageLayout ? 'min-h-[10rem] flex-1 resize-none' : ''
+            }`}
             placeholder="e.g. After lunch, fell to ground, recovered quickly"
           />
         </div>

@@ -202,21 +202,26 @@ export default function AddEventModal({
     }
   };
 
+  const pageLayout = layout === 'page';
   const footer = (
-        <div className="flex flex-wrap gap-2 justify-end">
-          <Button type="button" variant="secondary" onClick={onClose}>
+        <div className={pageLayout ? 'grid grid-cols-2 gap-2' : 'flex flex-wrap gap-2 justify-end'}>
+          <Button type="button" variant="secondary" onClick={onClose} className={pageLayout ? 'w-full' : ''}>
             Cancel
           </Button>
-          <Button type="submit" form="add-event-form" disabled={saving}>
+          <Button type="submit" form="add-event-form" disabled={saving} className={pageLayout ? 'w-full' : ''}>
             {saving ? 'Saving…' : 'Save note'}
           </Button>
         </div>
   );
   const form = (
-        <form id="add-event-form" onSubmit={submit} className="p-4 sm:p-5 space-y-4">
+        <form
+          id="add-event-form"
+          onSubmit={submit}
+          className={pageLayout ? 'app-form-fields flex min-h-full flex-col p-4 sm:p-5 space-y-4' : 'p-4 sm:p-5 space-y-4'}
+        >
           <div>
-            <div className="overflow-x-auto -mx-1 px-1">
-              <div className="flex flex-nowrap gap-2 min-w-max">
+            <div className={pageLayout ? '' : 'overflow-x-auto -mx-1 px-1'}>
+              <div className={pageLayout ? 'flex flex-wrap gap-2' : 'flex flex-nowrap gap-2 min-w-max'}>
               {TEMPLATES.map((t) => (
                 <button
                   key={t.id}
@@ -227,7 +232,9 @@ export default function AddEventModal({
                     setTitle(t.title);
                     if (t.valuePrefill != null) setValueText(t.valuePrefill);
                   }}
-                  className="px-3 py-1.5 text-xs rounded-full border border-slate-300 bg-white text-slate-800 hover:bg-slate-50 font-semibold"
+                  className={`rounded-full border border-slate-300 bg-white font-semibold text-slate-800 hover:bg-slate-50 ${
+                    pageLayout ? 'px-3.5 py-2 text-sm' : 'px-3 py-1.5 text-xs'
+                  }`}
                   title="Fill from template"
                 >
                   {t.label}
@@ -375,7 +382,7 @@ export default function AddEventModal({
             </div>
           )}
 
-          <div>
+          <div className={pageLayout ? 'flex min-h-[10rem] flex-1 flex-col' : ''}>
             <label htmlFor="event-notes" className="block text-xs font-semibold text-gray-600 mb-1">
               Notes (optional)
             </label>
@@ -384,7 +391,9 @@ export default function AddEventModal({
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
               rows={4}
-              className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm"
+              className={`w-full px-3 py-2 border border-gray-300 rounded-lg text-sm ${
+                pageLayout ? 'min-h-[10rem] flex-1 resize-none' : ''
+              }`}
               placeholder="Details to remember later…"
             />
           </div>

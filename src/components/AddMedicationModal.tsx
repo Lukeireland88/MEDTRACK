@@ -314,18 +314,27 @@ export default function AddMedicationModal({
       ) : (
         <span />
       )}
-      <div className="flex gap-2 ml-auto">
-        <Button type="button" variant="secondary" onClick={onClose}>
+      <div className={`flex gap-2 ${layout === 'page' ? 'min-w-0 flex-1' : 'ml-auto'}`}>
+        <Button
+          type="button"
+          variant="secondary"
+          onClick={onClose}
+          className={layout === 'page' ? 'flex-1' : ''}
+        >
           Cancel
         </Button>
-        <Button type="submit" form="add-medication-form">
+        <Button type="submit" form="add-medication-form" className={layout === 'page' ? 'flex-1' : ''}>
           Save
         </Button>
       </div>
     </div>
   );
   const form = (
-        <form id="add-medication-form" onSubmit={handleSubmit} className="px-4 sm:px-6 py-5 space-y-6">
+        <form
+          id="add-medication-form"
+          onSubmit={handleSubmit}
+          className={`px-4 sm:px-6 py-5 space-y-6 ${layout === 'page' ? 'app-form-fields' : ''}`}
+        >
           <div>
             <label className="block text-sm font-semibold mb-2">Name</label>
             <input
@@ -640,7 +649,7 @@ export default function AddMedicationModal({
               value={formData.notes}
               onChange={(e) => setFormData({ ...formData, notes: e.target.value })}
               placeholder="Any extra info..."
-              rows={3}
+              rows={layout === 'page' ? 5 : 3}
               className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-500 resize-none"
             />
           </div>

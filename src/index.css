@@ -94,6 +94,18 @@
     padding-bottom: 0.75rem;
   }
 
+  .app-form-fields input:not([type='checkbox']):not([type='radio']),
+  .app-form-fields select,
+  .app-form-fields textarea {
+    min-height: 2.75rem;
+    font-size: 1rem;
+    line-height: 1.4;
+  }
+
+  .app-form-fields textarea {
+    min-height: 8rem;
+  }
+
   @media (min-width: 640px) {
     .app-shell-scroll,
     .app-tracker-scroll {
