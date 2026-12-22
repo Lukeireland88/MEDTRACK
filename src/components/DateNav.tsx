@@ -13,10 +13,19 @@ interface DateNavProps {
   onDateChange: (date: Date) => void;
 }
 
+type PickerView = 'days' | 'months' | 'years';
+
 const WEEKDAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+const MONTHS = Array.from({ length: 12 }, (_, month) =>
+  new Date(2026, month, 1).toLocaleDateString('en-GB', { month: 'short' })
+);
+const YEAR_PAGE_SIZE = 12;
 
 const navButtonClass =
   'inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-brand-600 touch-manipulation transition-colors hover:bg-brand-50 hover:text-brand-700 active:translate-y-px focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600';
+
+const choiceButtonClass =
+  'inline-flex min-h-11 items-center justify-center rounded-xl px-2 text-sm font-semibold touch-manipulation focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600';
 
 function startOfMonth(date: Date): Date {
   return new Date(date.getFullYear(), date.getMonth(), 1);
@@ -35,27 +44,42 @@ function monthGrid(month: Date): Array<Date | null> {
   return cells;
 }
 
+function yearPageStart(year: number): number {
+  return year - (year % YEAR_PAGE_SIZE);
+}
+
 export default function DateNav({ selectedDate, onDateChange }: DateNavProps) {
   const pickerId = useId();
   const rootRef = useRef<HTMLDivElement>(null);
   const [pickerOpen, setPickerOpen] = useState(false);
+  const [pickerView, setPickerView] = useState<PickerView>('days');
   const [visibleMonth, setVisibleMonth] = useState(() => startOfMonth(selectedDate));
+  const [yearPage, setYearPage] = useState(() => yearPageStart(selectedDate.getFullYear()));
   const now = new Date();
   const isToday = toLocalDateKey(selectedDate) === toLocalDateKey(now);
   const heading = formatDateNavHeading(selectedDate, now);
   const dateLine = formatDateNavDateLine(selectedDate);
-  const monthLabel = visibleMonth.toLocaleDateString('en-GB', { month: 'long', year: 'numeric' });
+  const monthName = visibleMonth.toLocaleDateString('en-GB', { month: 'long' });
+  const yearLabel = String(visibleMonth.getFullYear());
+  const yearPageEnd = yearPage + YEAR_PAGE_SIZE - 1;
 
   useEffect(() => {
     if (!pickerOpen) return;
     setVisibleMonth(startOfMonth(selectedDate));
+    setPickerView('days');
+    setYearPage(yearPageStart(selectedDate.getFullYear()));
   }, [pickerOpen, selectedDate]);
 
   useEffect(() => {
     if (!pickerOpen) return;
 
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') setPickerOpen(false);
+      if (event.key !== 'Escape') return;
+      if (pickerView !== 'days') {
+        setPickerView('days');
+        return;
+      }
+      setPickerOpen(false);
     };
     const onPointerDown = (event: PointerEvent) => {
       if (!rootRef.current?.contains(event.target as Node)) setPickerOpen(false);
@@ -67,7 +91,7 @@ export default function DateNav({ selectedDate, onDateChange }: DateNavProps) {
       document.removeEventListener('keydown', onKeyDown);
       document.removeEventListener('pointerdown', onPointerDown);
     };
-  }, [pickerOpen]);
+  }, [pickerOpen, pickerView]);
 
   const handlePrevDay = () => {
     onDateChange(addLocalDays(selectedDate, -1));
@@ -85,6 +109,17 @@ export default function DateNav({ selectedDate, onDateChange }: DateNavProps) {
   const handleChooseDay = (day: Date) => {
     onDateChange(toLocalDateOnly(day));
     setPickerOpen(false);
+  };
+
+  const handleChooseMonth = (month: number) => {
+    setVisibleMonth(new Date(visibleMonth.getFullYear(), month, 1));
+    setPickerView('days');
+  };
+
+  const handleChooseYear = (year: number) => {
+    setVisibleMonth(new Date(year, visibleMonth.getMonth(), 1));
+    setYearPage(yearPageStart(year));
+    setPickerView('days');
   };
 
   return (
@@ -150,74 +185,194 @@ export default function DateNav({ selectedDate, onDateChange }: DateNavProps) {
           <div className="mb-2 flex items-center justify-between gap-2">
             <button
               type="button"
-              onClick={() =>
+              onClick={() => {
+                if (pickerView === 'years') {
+                  setYearPage((page) => page - YEAR_PAGE_SIZE);
+                  return;
+                }
+                if (pickerView === 'months') {
+                  setVisibleMonth(
+                    new Date(visibleMonth.getFullYear() - 1, visibleMonth.getMonth(), 1)
+                  );
+                  return;
+                }
                 setVisibleMonth(
                   new Date(visibleMonth.getFullYear(), visibleMonth.getMonth() - 1, 1)
-                )
-              }
+                );
+              }}
               className={navButtonClass}
-              aria-label="Previous month"
+              aria-label={
+                pickerView === 'years'
+                  ? 'Previous years'
+                  : pickerView === 'months'
+                    ? 'Previous year'
+                    : 'Previous month'
+              }
             >
               <ChevronLeft className="h-5 w-5" strokeWidth={2.25} aria-hidden />
             </button>
-            <p className="min-w-0 truncate text-sm font-bold text-brand-700 sm:text-base">{monthLabel}</p>
+
+            {pickerView === 'years' ? (
+              <p className="min-w-0 truncate text-sm font-bold text-brand-700 sm:text-base">
+                {yearPage} – {yearPageEnd}
+              </p>
+            ) : (
+              <div className="flex min-w-0 items-center justify-center gap-1">
+                <button
+                  type="button"
+                  onClick={() => setPickerView('months')}
+                  className="inline-flex min-h-11 items-center rounded-xl px-2 text-sm font-bold text-brand-700 touch-manipulation hover:bg-brand-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600 sm:text-base"
+                  aria-label={`Choose month, ${monthName}`}
+                >
+                  {monthName}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setYearPage(yearPageStart(visibleMonth.getFullYear()));
+                    setPickerView('years');
+                  }}
+                  className="inline-flex min-h-11 items-center rounded-xl px-2 text-sm font-bold text-brand-700 touch-manipulation hover:bg-brand-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600 sm:text-base"
+                  aria-label={`Choose year, ${yearLabel}`}
+                >
+                  {yearLabel}
+                </button>
+              </div>
+            )}
+
             <button
               type="button"
-              onClick={() =>
+              onClick={() => {
+                if (pickerView === 'years') {
+                  setYearPage((page) => page + YEAR_PAGE_SIZE);
+                  return;
+                }
+                if (pickerView === 'months') {
+                  setVisibleMonth(
+                    new Date(visibleMonth.getFullYear() + 1, visibleMonth.getMonth(), 1)
+                  );
+                  return;
+                }
                 setVisibleMonth(
                   new Date(visibleMonth.getFullYear(), visibleMonth.getMonth() + 1, 1)
-                )
-              }
+                );
+              }}
               className={navButtonClass}
-              aria-label="Next month"
+              aria-label={
+                pickerView === 'years'
+                  ? 'Next years'
+                  : pickerView === 'months'
+                    ? 'Next year'
+                    : 'Next month'
+              }
             >
               <ChevronRight className="h-5 w-5" strokeWidth={2.25} aria-hidden />
             </button>
           </div>
 
-          <div className="mb-1 grid grid-cols-7 gap-0.5 sm:gap-1">
-            {WEEKDAYS.map((day) => (
-              <div
-                key={day}
-                className="py-1 text-center text-[0.7rem] font-semibold text-slate-500"
-              >
-                {day}
-              </div>
-            ))}
-          </div>
+          {pickerView === 'months' && (
+            <div className="grid grid-cols-3 gap-1">
+              {MONTHS.map((label, month) => {
+                const current =
+                  now.getMonth() === month && now.getFullYear() === visibleMonth.getFullYear();
+                const monthLabel = new Date(visibleMonth.getFullYear(), month, 1).toLocaleDateString(
+                  'en-GB',
+                  { month: 'long', year: 'numeric' }
+                );
+                return (
+                  <button
+                    key={label}
+                    type="button"
+                    onClick={() => handleChooseMonth(month)}
+                    aria-label={monthLabel}
+                    aria-pressed={visibleMonth.getMonth() === month}
+                    className={`${choiceButtonClass} ${
+                      visibleMonth.getMonth() === month
+                        ? 'bg-brand-600 text-white shadow-brand-sm'
+                        : current
+                          ? 'bg-brand-50 text-brand-800 hover:bg-brand-100'
+                          : 'text-slate-800 hover:bg-brand-50'
+                    }`}
+                  >
+                    {label}
+                  </button>
+                );
+              })}
+            </div>
+          )}
 
-          <div className="grid grid-cols-7 gap-0.5 sm:gap-1">
-            {monthGrid(visibleMonth).map((day, index) => {
-              if (!day) {
-                return <div key={`empty-${index}`} className="min-h-11" />;
-              }
-              const key = toLocalDateKey(day);
-              const selected = key === toLocalDateKey(selectedDate);
-              const today = key === toLocalDateKey(now);
-              return (
-                <button
-                  key={key}
-                  type="button"
-                  onClick={() => handleChooseDay(day)}
-                  aria-label={formatDateNavDateLine(day)}
-                  aria-current={today ? 'date' : undefined}
-                  aria-pressed={selected}
-                  className={`inline-flex min-h-11 items-center justify-center rounded-xl text-sm font-semibold touch-manipulation focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600 ${
-                    selected
-                      ? 'bg-brand-600 text-white shadow-brand-sm'
-                      : today
-                        ? 'bg-brand-50 text-brand-800 hover:bg-brand-100'
-                        : 'text-slate-800 hover:bg-brand-50'
-                  }`}
-                >
-                  {day.getDate()}
-                </button>
-              );
-            })}
-          </div>
+          {pickerView === 'years' && (
+            <div className="grid grid-cols-3 gap-1">
+              {Array.from({ length: YEAR_PAGE_SIZE }, (_, index) => yearPage + index).map((year) => {
+                const current = year === now.getFullYear();
+                return (
+                  <button
+                    key={year}
+                    type="button"
+                    onClick={() => handleChooseYear(year)}
+                    aria-label={`Year ${year}`}
+                    aria-pressed={year === visibleMonth.getFullYear()}
+                    className={`${choiceButtonClass} ${
+                      year === visibleMonth.getFullYear()
+                        ? 'bg-brand-600 text-white shadow-brand-sm'
+                        : current
+                          ? 'bg-brand-50 text-brand-800 hover:bg-brand-100'
+                          : 'text-slate-800 hover:bg-brand-50'
+                    }`}
+                  >
+                    {year}
+                  </button>
+                );
+              })}
+            </div>
+          )}
+
+          {pickerView === 'days' && (
+            <>
+              <div className="mb-1 grid grid-cols-7 gap-0.5 sm:gap-1">
+                {WEEKDAYS.map((day) => (
+                  <div
+                    key={day}
+                    className="py-1 text-center text-[0.7rem] font-semibold text-slate-500"
+                  >
+                    {day}
+                  </div>
+                ))}
+              </div>
+
+              <div className="grid grid-cols-7 gap-0.5 sm:gap-1">
+                {monthGrid(visibleMonth).map((day, index) => {
+                  if (!day) {
+                    return <div key={`empty-${index}`} className="min-h-11" />;
+                  }
+                  const key = toLocalDateKey(day);
+                  const selected = key === toLocalDateKey(selectedDate);
+                  const today = key === toLocalDateKey(now);
+                  return (
+                    <button
+                      key={key}
+                      type="button"
+                      onClick={() => handleChooseDay(day)}
+                      aria-label={formatDateNavDateLine(day)}
+                      aria-current={today ? 'date' : undefined}
+                      aria-pressed={selected}
+                      className={`inline-flex min-h-11 items-center justify-center rounded-xl text-sm font-semibold touch-manipulation focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600 ${
+                        selected
+                          ? 'bg-brand-600 text-white shadow-brand-sm'
+                          : today
+                            ? 'bg-brand-50 text-brand-800 hover:bg-brand-100'
+                            : 'text-slate-800 hover:bg-brand-50'
+                      }`}
+                    >
+                      {day.getDate()}
+                    </button>
+                  );
+                })}
+              </div>
+            </>
+          )}
         </div>
       )}
-
     </div>
   );
 }
