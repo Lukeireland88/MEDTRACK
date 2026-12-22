@@ -3,8 +3,6 @@ import type { ScheduledDoseProgress } from '../utils/scheduledDoseProgress';
 interface ScheduledDoseProgressSummaryProps {
   progress: ScheduledDoseProgress;
   dateLabel: string;
-  /** Above the table on larger screens; compact overview at the end of the mobile list. */
-  placement?: 'above' | 'list-end';
 }
 
 function pct(part: number, total: number): number {
@@ -15,12 +13,7 @@ function pct(part: number, total: number): number {
 export default function ScheduledDoseProgressSummary({
   progress,
   dateLabel,
-  placement = 'above',
 }: ScheduledDoseProgressSummaryProps) {
-  const listEnd = placement === 'list-end';
-  const titleId = listEnd
-    ? 'scheduled-dose-progress-title-mobile'
-    : 'scheduled-dose-progress-title';
   const { scheduled, recorded, taken, notTaken, awaiting } = progress;
   const recordedPct = scheduled > 0 ? Math.round((recorded / scheduled) * 100) : 0;
   const takenWidth = pct(taken, scheduled);
@@ -42,14 +35,10 @@ export default function ScheduledDoseProgressSummary({
 
   return (
     <section
-      className={
-        listEnd
-          ? 'mt-1 border-t border-slate-200 px-3 py-3'
-          : 'mb-2 shrink-0 rounded-2xl surface-glass px-3 py-2 sm:mb-3 sm:px-4 sm:py-3'
-      }
-      aria-labelledby={titleId}
+      className="mb-2 shrink-0 rounded-2xl surface-glass px-3 py-2 sm:mb-3 sm:px-4 sm:py-3"
+      aria-labelledby="scheduled-dose-progress-title"
     >
-      <h2 id={titleId} className="sr-only">
+      <h2 id="scheduled-dose-progress-title" className="sr-only">
         Scheduled dose progress
       </h2>
       {scheduled === 0 ? (
@@ -59,7 +48,7 @@ export default function ScheduledDoseProgressSummary({
         </>
       ) : (
         <>
-          <div className={listEnd ? '' : 'sm:hidden'}>
+          <div className="sm:hidden">
             <div className="flex items-baseline justify-between gap-2">
               <p className="text-sm font-semibold text-slate-900">
                 {recorded} of {scheduled} recorded
@@ -76,7 +65,7 @@ export default function ScheduledDoseProgressSummary({
             </p>
           </div>
 
-          <div className={listEnd ? 'hidden' : 'hidden sm:block'}>
+          <div className="hidden sm:block">
             <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
               <p className="text-sm font-semibold text-slate-900">Scheduled dose progress</p>
               <p className="text-xs text-slate-600">{dateLabel}</p>
