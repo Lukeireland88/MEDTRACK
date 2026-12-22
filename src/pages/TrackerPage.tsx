@@ -113,6 +113,11 @@ export default function TrackerPage() {
     Record<string, Pick<MedicationDoseEvent, 'id' | 'taken_at'>[]>
   >({});
   const [loading, setLoading] = useState(true);
+  const hasLoadedTrackerRef = useRef(false);
+  const selectedTimeSlotRef = useRef(selectedTimeSlot);
+  selectedTimeSlotRef.current = selectedTimeSlot;
+  const selectedDateRef = useRef(selectedDate);
+  selectedDateRef.current = selectedDate;
   const [doseStatusReady, setDoseStatusReady] = useState(false);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -178,6 +183,7 @@ export default function TrackerPage() {
 
   useEffect(() => {
     if (!user) {
+      hasLoadedTrackerRef.current = false;
       setMedications([]);
       setDayMedications([]);
       setDaySlotDoses({});
@@ -197,20 +203,35 @@ export default function TrackerPage() {
       setLoading(false);
       return;
     }
+    const silent = hasLoadedTrackerRef.current;
     setDoseStatusReady(false);
-    loadMedications();
+    if (silent) {
+      daySlotDoseRef.current = {};
+      setDaySlotDoses({});
+    }
+    loadMedications({ silent });
     loadTakenStatus();
-  }, [user, consent.ready, consent.hasConsent, selectedTimeSlot, selectedDate, slotDefinitions]);
+  }, [user, consent.ready, consent.hasConsent, selectedDate, slotDefinitions]);
+
+  useEffect(() => {
+    setMedications(
+      dayMedications.filter((med) => {
+        if (med.dosing_mode === 'flexible_daily') return true;
+        return med.time_slot_names.includes(selectedTimeSlot);
+      })
+    );
+    const slotId = slotDefinitions.find((slot) => slot.name === selectedTimeSlot)?.id;
+    if (slotId) setSelectedTimeSlotId(slotId);
+  }, [dayMedications, selectedTimeSlot, slotDefinitions]);
 
   const loadTakenStatus = async () => {
     const epochAtStart = doseStatusEpoch.current;
-    const viewKeyAtStart = trackerViewKeyRef.current;
-    const viewStillCurrent = () => viewKeyAtStart === trackerViewKeyRef.current;
+    const dateString = toLocalDateKey(selectedDate);
+    const viewStillCurrent = () => toLocalDateKey(selectedDateRef.current) === dateString;
     const stillCurrent = () =>
       epochAtStart === doseStatusEpoch.current && viewStillCurrent();
 
     try {
-      const dateString = toLocalDateKey(selectedDate);
 
       const { data: dosesTaken } = await supabase
         .from('doses_taken')
@@ -251,7 +272,8 @@ export default function TrackerPage() {
   };
 
   const loadMedications = async (opts?: { silent?: boolean }) => {
-    if (!opts?.silent) setLoading(true);
+    const silent = opts?.silent ?? hasLoadedTrackerRef.current;
+    if (!silent) setLoading(true);
     setLoadError(null);
     try {
       // Load ALL active medications
@@ -266,7 +288,7 @@ export default function TrackerPage() {
         setDayMedications([]);
         setFlexibleDoseEvents({});
         setLoadError('Could not load medications. Please try again.');
-        if (!opts?.silent) setLoading(false);
+        if (!silent) setLoading(false);
         return;
       }
 
@@ -275,7 +297,8 @@ export default function TrackerPage() {
         setDayMedications([]);
         setAvailableTimeSlots([]);
         setFlexibleDoseEvents({});
-        if (!opts?.silent) setLoading(false);
+        hasLoadedTrackerRef.current = true;
+        if (!silent) setLoading(false);
         return;
       }
 
@@ -426,9 +449,10 @@ export default function TrackerPage() {
       }
 
       // Time-slot meds for this tab; flexible meds appear on every tab
+      const slotForFilter = selectedTimeSlotRef.current;
       const medsForSelectedSlot = allMedsWithSlots.filter((med: any) => {
         if (med.dosing_mode === 'flexible_daily') return true;
-        return med.time_slot_names.includes(selectedTimeSlot);
+        return med.time_slot_names.includes(slotForFilter);
       });
 
       setDayMedications(allMedsWithSlots);
@@ -463,15 +487,16 @@ export default function TrackerPage() {
       const { data: timeSlot } = await supabase
         .from('time_slots')
         .select('id')
-        .eq('name', selectedTimeSlot)
+        .eq('name', selectedTimeSlotRef.current)
         .maybeSingle();
 
       setSelectedTimeSlotId(timeSlot?.id || '');
+      hasLoadedTrackerRef.current = true;
     } catch (error) {
       console.error('Error loading medications:', error);
       setLoadError('Could not load medications. Please try again.');
     } finally {
-      if (!opts?.silent) setLoading(false);
+      if (!silent) setLoading(false);
     }
   };
 
@@ -1140,7 +1165,7 @@ export default function TrackerPage() {
               onToggleReorder={() => setReorderMode((v) => !v)}
             />
           </div>
-          <TrackerScrollArea>
+          <TrackerScrollArea key={selectedTimeSlot}>
             <MedTable
               medications={medications}
               selectedDate={selectedDate}
