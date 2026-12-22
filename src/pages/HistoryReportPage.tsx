@@ -1010,7 +1010,7 @@ export default function HistoryReportPage() {
           </p>
         </header>
 
-        <div className="app-shell-scroll min-h-0 flex-1 overflow-y-auto overscroll-contain">
+        <div className="flex min-h-0 flex-1 flex-col">
         {authLoading ? (
           <div className="rounded-2xl surface-glass p-8 text-center text-sm text-slate-500">
             Loading…
@@ -1038,12 +1038,14 @@ export default function HistoryReportPage() {
           />
         ) : (
           <>
-        <div className="mb-4 overflow-hidden rounded-2xl surface-glass">
-          <div className="px-4 pb-4 pt-4 sm:px-5 sm:pt-5">
+        <div
+          className="mb-3 flex min-h-0 shrink flex-col overflow-y-auto overscroll-contain rounded-2xl surface-glass sm:mb-4"
+        >
+          <div className="shrink-0 px-4 pb-4 pt-4 sm:px-5 sm:pt-5">
             <p className="text-xs font-semibold text-gray-600 mb-2">Date range</p>
             <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-end">
-              <div className="flex flex-wrap gap-2 sm:gap-3 items-end">
-                <div>
+              <div className="grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto sm:flex-wrap sm:gap-3 sm:items-end">
+                <div className="min-w-0">
                   <label htmlFor="hist-from" className="block text-xs font-semibold text-gray-600 mb-1">
                     From
                   </label>
@@ -1052,10 +1054,10 @@ export default function HistoryReportPage() {
                     type="date"
                     value={dateFrom}
                     onChange={(e) => setDateFrom(e.target.value)}
-                    className="w-full min-w-[10.5rem] px-3 py-2 border border-gray-300 rounded-lg text-sm font-medium"
+                    className="w-full min-w-0 px-3 py-2 border border-gray-300 rounded-lg text-sm font-medium sm:min-w-[10.5rem]"
                   />
                 </div>
-                <div>
+                <div className="min-w-0">
                   <label htmlFor="hist-to" className="block text-xs font-semibold text-gray-600 mb-1">
                     To
                   </label>
@@ -1064,7 +1066,7 @@ export default function HistoryReportPage() {
                     type="date"
                     value={dateTo}
                     onChange={(e) => setDateTo(e.target.value)}
-                    className="w-full min-w-[10.5rem] px-3 py-2 border border-gray-300 rounded-lg text-sm font-medium"
+                    className="w-full min-w-0 px-3 py-2 border border-gray-300 rounded-lg text-sm font-medium sm:min-w-[10.5rem]"
                   />
                 </div>
               </div>
@@ -1097,7 +1099,7 @@ export default function HistoryReportPage() {
           <button
             type="button"
             onClick={() => setFiltersExpanded((v) => !v)}
-            className="flex w-full items-center justify-between gap-3 border-t border-gray-200 p-3 text-left hover:bg-gray-50 sm:p-4"
+            className="flex w-full shrink-0 items-center justify-between gap-3 border-t border-gray-200 p-3 text-left hover:bg-gray-50 sm:p-4"
             aria-expanded={filtersExpanded}
             aria-controls="history-detail-filters"
             id="history-detail-filters-toggle"
@@ -1124,7 +1126,7 @@ export default function HistoryReportPage() {
           {filtersExpanded && (
             <div
               id="history-detail-filters"
-              className="border-t border-gray-200 px-4 pb-4 pt-4 sm:px-5 sm:pb-5"
+              className="min-h-0 flex-1 overflow-y-auto overscroll-contain border-t border-gray-200 px-4 pb-4 pt-4 sm:px-5 sm:pb-5"
             >
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4 md:gap-6 md:items-start">
                 <div className="flex min-w-0 flex-col">
@@ -1263,7 +1265,7 @@ export default function HistoryReportPage() {
           )}
         </div>
 
-        <section className="overflow-hidden rounded-2xl surface-glass">
+        <section className="mb-3 flex min-h-[16rem] flex-1 flex-col overflow-hidden rounded-2xl surface-glass sm:mb-4">
           {resultsLoading ? (
             <div className="p-8 text-center text-slate-500 text-sm animate-pulse">Loading…</div>
           ) : error ? (
@@ -1275,7 +1277,7 @@ export default function HistoryReportPage() {
             </div>
           ) : (
             <>
-              <div className="px-3 py-2 border-b border-slate-200 bg-slate-50/90 flex flex-wrap items-center justify-between gap-2">
+              <div className="shrink-0 px-3 py-2 border-b border-slate-200 bg-slate-50/90 flex flex-wrap items-center justify-between gap-2">
                 <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-600 min-w-0">
                   <span>
                     {filteredRows.length} event{filteredRows.length !== 1 ? 's' : ''}
@@ -1400,6 +1402,7 @@ export default function HistoryReportPage() {
                 </div>
               </div>
 
+              <div className="app-shell-scroll min-h-0 flex-1 overflow-auto overscroll-contain">
               {visibleTargetProgress.length > 0 && (
                 <div className="border-b border-slate-200">
                   <div className="px-3 py-3 sm:px-4">
@@ -1433,9 +1436,9 @@ export default function HistoryReportPage() {
                       );
                     })}
                   </ul>
-                  <div className="hidden lg:block overflow-x-auto">
+                  <div className="hidden lg:block">
                     <table className="w-full border-collapse min-w-0 table-fixed">
-                      <thead>
+                      <thead className="sticky top-0 z-10">
                         <tr className="bg-gray-50 text-left text-xs sm:text-sm text-gray-600 border-b border-gray-200">
                           <th className="p-3 font-semibold">Dose day</th>
                           <th className="p-3 font-semibold">Medication</th>
@@ -1566,9 +1569,9 @@ export default function HistoryReportPage() {
                 })}
               </ul>
 
-              <div className="hidden lg:block overflow-x-auto">
+              <div className="hidden lg:block">
                 <table className="w-full border-collapse min-w-0 table-fixed">
-                  <thead>
+                  <thead className="sticky top-0 z-10">
                     <tr className="bg-gray-50 text-left text-xs sm:text-sm text-gray-600 border-b border-gray-200">
                       <th className="p-3 font-semibold">Date</th>
                       <th className="p-3 font-semibold">Medication</th>
@@ -1635,6 +1638,7 @@ export default function HistoryReportPage() {
               </div>
                 </>
               )}
+              </div>
             </>
           )}
         </section>
