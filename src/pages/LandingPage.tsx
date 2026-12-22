@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
   ArrowRight,
@@ -7,9 +8,12 @@ import {
   Clock3,
   Download,
   FileClock,
+  HeartPulse,
   LockKeyhole,
+  Palette,
   Pill,
   ShieldCheck,
+  Smartphone,
   Sparkles,
   X,
 } from 'lucide-react';
@@ -20,28 +24,86 @@ interface LandingPageProps {
   onCreateAccount: () => void;
 }
 
+type BeforeInstallPromptEvent = Event & {
+  prompt: () => Promise<void>;
+  userChoice: Promise<{ outcome: 'accepted' | 'dismissed' }>;
+};
+
+const freePoints = [
+  'Completely free to use',
+  'No subscriptions',
+  'No advertising',
+];
+
 const featureCards = [
   {
     icon: CalendarDays,
-    title: 'Your day at a glance',
+    title: 'Medication scheduling',
     description:
-      'See what is due morning, lunchtime, evening or night, and mark each dose as taken.',
+      'Set daily times, selected days or repeating courses, then see what is due in each session.',
   },
   {
     icon: Clock3,
-    title: 'Schedules that fit real life',
+    title: 'Flexible and as-needed recording',
     description:
-      'Set regular time slots, selected days, repeating courses or flexible daily doses.',
+      'Log flexible or as-needed doses with a timestamp, including medicines that do not follow a fixed slot.',
+  },
+  {
+    icon: HeartPulse,
+    title: 'Health observations and measurements',
+    description:
+      'Keep notes, measurements and observations alongside your medication record.',
   },
   {
     icon: FileClock,
-    title: 'A clear history',
+    title: 'Historical reporting',
     description:
-      'Look back at medication activity, notes and observations when you need the full picture.',
+      'Look back over a chosen period, filter the history and export a CSV when you need a copy.',
+  },
+  {
+    icon: Palette,
+    title: 'Customisable appearance and sessions',
+    description:
+      'Choose a background colour, left- or right-handed controls, and the session names that fit your day.',
   },
 ];
 
+function isStandaloneDisplay(): boolean {
+  if (typeof window === 'undefined') return false;
+  const media = window.matchMedia('(display-mode: standalone)').matches;
+  const iosStandalone = 'standalone' in navigator && Boolean((navigator as Navigator & { standalone?: boolean }).standalone);
+  return media || iosStandalone;
+}
+
 export default function LandingPage({ onSignIn, onCreateAccount }: LandingPageProps) {
+  const [installEvent, setInstallEvent] = useState<BeforeInstallPromptEvent | null>(null);
+  const [installed, setInstalled] = useState(isStandaloneDisplay);
+
+  useEffect(() => {
+    const onBeforeInstall = (event: Event) => {
+      event.preventDefault();
+      setInstallEvent(event as BeforeInstallPromptEvent);
+    };
+    const onInstalled = () => {
+      setInstalled(true);
+      setInstallEvent(null);
+    };
+    window.addEventListener('beforeinstallprompt', onBeforeInstall);
+    window.addEventListener('appinstalled', onInstalled);
+    return () => {
+      window.removeEventListener('beforeinstallprompt', onBeforeInstall);
+      window.removeEventListener('appinstalled', onInstalled);
+    };
+  }, []);
+
+  const handleInstall = async () => {
+    if (!installEvent) return;
+    await installEvent.prompt();
+    const choice = await installEvent.userChoice;
+    if (choice.outcome === 'accepted') setInstalled(true);
+    setInstallEvent(null);
+  };
+
   return (
     <div className="min-h-screen overflow-x-hidden bg-white text-slate-900">
       <header className="relative z-20 border-b border-slate-200/80 bg-white/90 backdrop-blur">
@@ -82,18 +144,18 @@ export default function LandingPage({ onSignIn, onCreateAccount }: LandingPagePr
             aria-hidden
           />
 
-          <div className="mx-auto grid max-w-6xl items-center gap-12 px-4 pb-20 pt-16 sm:px-6 sm:pt-24 lg:grid-cols-[1.02fr_0.98fr] lg:px-8 lg:pb-28 lg:pt-28">
+          <div className="mx-auto grid max-w-6xl items-center gap-12 px-4 pb-16 pt-16 sm:px-6 sm:pt-24 lg:grid-cols-[1.02fr_0.98fr] lg:px-8 lg:pb-20 lg:pt-28">
             <div className="max-w-2xl">
               <div className="mb-6 inline-flex items-center gap-2 rounded-full border border-brand-200 bg-white/80 px-3 py-1.5 text-sm font-semibold text-brand-800 shadow-sm">
                 <Sparkles className="h-4 w-4" aria-hidden />
-                Simple medication tracking
+                Completely free to use
               </div>
               <h1 className="text-4xl font-bold leading-[1.08] tracking-tight text-slate-950 sm:text-5xl lg:text-6xl">
                 A calmer way to organise and record your medication.
               </h1>
               <p className="mt-6 max-w-xl text-lg leading-8 text-slate-600 sm:text-xl">
                 Organise your daily medication, record each dose and keep a useful history—all in
-                one clear, straightforward place.
+                one clear, straightforward place. No subscriptions and no advertising.
               </p>
 
               <div className="mt-8 flex flex-col gap-3 sm:flex-row">
@@ -105,6 +167,18 @@ export default function LandingPage({ onSignIn, onCreateAccount }: LandingPagePr
                   I already have an account
                 </Button>
               </div>
+
+              <ul className="mt-6 flex flex-wrap gap-2">
+                {freePoints.map((point) => (
+                  <li
+                    key={point}
+                    className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-sm font-semibold text-emerald-900"
+                  >
+                    <Check className="h-4 w-4" strokeWidth={3} aria-hidden />
+                    {point}
+                  </li>
+                ))}
+              </ul>
 
               <p className="mt-5 flex items-center gap-2 text-sm text-slate-500">
                 <LockKeyhole className="h-4 w-4 text-brand-600" aria-hidden />
@@ -161,11 +235,12 @@ export default function LandingPage({ onSignIn, onCreateAccount }: LandingPagePr
                 Everything you need, without the clutter
               </h2>
               <p className="mt-4 text-lg leading-8 text-slate-600">
-                My Meds Record is designed to make everyday recording quick and looking back easy.
+                My Meds Record is free to use, with no subscriptions and no advertising. It is built
+                for everyday recording and for looking back later.
               </p>
             </div>
 
-            <div className="mt-12 grid gap-5 md:grid-cols-3">
+            <div className="mt-12 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
               {featureCards.map(({ icon: Icon, title, description }) => (
                 <article
                   key={title}
@@ -238,6 +313,80 @@ export default function LandingPage({ onSignIn, onCreateAccount }: LandingPagePr
           </div>
         </section>
 
+        <section className="border-y border-slate-200 bg-slate-50/80 py-20 sm:py-24">
+          <div className="mx-auto max-w-3xl px-4 sm:px-6 lg:px-8">
+            <p className="text-sm font-bold uppercase tracking-[0.16em] text-brand-700">
+              Why it exists
+            </p>
+            <h2 className="mt-3 text-3xl font-bold tracking-tight text-slate-950 sm:text-4xl">
+              Made from real-life medication and health records
+            </h2>
+            <p className="mt-5 text-lg leading-8 text-slate-600">
+              My Meds Record was created from real-life experience of managing medication and health
+              records: remembering what is due, noting what was taken, and keeping observations and
+              measurements in one place. It is a personal project, offered so that record-keeping can
+              stay calm, clear and easy to look back on.
+            </p>
+          </div>
+        </section>
+
+        <section id="install" className="py-20 sm:py-24">
+          <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
+            <div className="grid items-start gap-10 lg:grid-cols-[0.9fr_1.1fr]">
+              <div>
+                <p className="text-sm font-bold uppercase tracking-[0.16em] text-brand-700">
+                  On your home screen
+                </p>
+                <h2 className="mt-3 text-3xl font-bold tracking-tight text-slate-950 sm:text-4xl">
+                  Install My Meds Record
+                </h2>
+                <p className="mt-5 text-lg leading-8 text-slate-600">
+                  My Meds Record can be installed as an app on your phone, tablet or computer. After
+                  installation it opens from your home screen or app list, without the usual browser
+                  bars.
+                </p>
+                {installed ? (
+                  <p className="mt-5 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-semibold text-emerald-900">
+                    This device is already using the installed app.
+                  </p>
+                ) : installEvent ? (
+                  <Button onClick={() => void handleInstall()} className="mt-6 px-5 py-3">
+                    <Smartphone className="h-5 w-5" aria-hidden />
+                    Install app
+                  </Button>
+                ) : null}
+              </div>
+
+              <div className="grid gap-4 sm:grid-cols-3 lg:grid-cols-1">
+                <InstallStep
+                  title="iPhone or iPad"
+                  steps={[
+                    'Open My Meds Record in Safari.',
+                    'Tap the Share button.',
+                    'Choose Add to Home Screen, then Add.',
+                  ]}
+                />
+                <InstallStep
+                  title="Android"
+                  steps={[
+                    'Open My Meds Record in Chrome.',
+                    'Tap the menu button.',
+                    'Choose Install app or Add to Home screen.',
+                  ]}
+                />
+                <InstallStep
+                  title="Computer"
+                  steps={[
+                    'Open My Meds Record in Chrome or Edge.',
+                    'Use the install icon in the address bar, or the browser menu.',
+                    'Confirm Install.',
+                  ]}
+                />
+              </div>
+            </div>
+          </div>
+        </section>
+
         <section id="privacy" className="px-4 pb-20 sm:px-6 sm:pb-24 lg:px-8">
           <div className="mx-auto max-w-6xl overflow-hidden rounded-3xl bg-brand-700 shadow-xl shadow-brand-900/15">
             <div className="grid gap-8 px-6 py-10 text-white sm:px-10 sm:py-12 lg:grid-cols-[auto_1fr] lg:items-center lg:px-14">
@@ -264,7 +413,8 @@ export default function LandingPage({ onSignIn, onCreateAccount }: LandingPagePr
               Ready for a clearer view of your medication?
             </h2>
             <p className="mx-auto mt-4 max-w-2xl text-lg leading-8 text-slate-300">
-              Create your account and set up your first medication in just a few minutes.
+              Create a free account and set up your first medication in just a few minutes. There is
+              no subscription and no advertising.
             </p>
             <Button onClick={onCreateAccount} className="mt-8 px-7 py-3.5 text-base">
               Get started
@@ -365,6 +515,19 @@ function Benefit({ children }: { children: React.ReactNode }) {
       </span>
       <span>{children}</span>
     </li>
+  );
+}
+
+function InstallStep({ title, steps }: { title: string; steps: string[] }) {
+  return (
+    <article className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+      <h3 className="text-base font-bold text-slate-950">{title}</h3>
+      <ol className="mt-3 list-decimal space-y-2 pl-5 text-sm leading-6 text-slate-600">
+        {steps.map((step) => (
+          <li key={step}>{step}</li>
+        ))}
+      </ol>
+    </article>
   );
 }
 
