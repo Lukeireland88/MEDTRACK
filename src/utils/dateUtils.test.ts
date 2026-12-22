@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   addLocalDays,
   formatDateNavDateLine,
+  formatDateNavDateLineCompact,
   formatDateNavHeading,
   formatTrackerHeading,
   last7DaysRange,
@@ -93,5 +94,11 @@ describe('formatDateNavHeading', () => {
 describe('formatDateNavDateLine', () => {
   it('formats a compact weekday and full local date', () => {
     expect(formatDateNavDateLine(new Date(2026, 11, 22))).toBe('Tue, 22 December 2026');
+  });
+});
+
+describe('formatDateNavDateLineCompact', () => {
+  it('formats a short weekday, short month, and local date', () => {
+    expect(formatDateNavDateLineCompact(new Date(2026, 11, 22))).toBe('Tue, 22 Dec 2026');
   });
 });

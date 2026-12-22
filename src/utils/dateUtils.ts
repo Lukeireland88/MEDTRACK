@@ -78,6 +78,16 @@ export function formatDateNavDateLine(date: Date): string {
   });
 }
 
+/** Narrow-screen date selector subtitle, e.g. "Tue, 22 Dec 2026". */
+export function formatDateNavDateLineCompact(date: Date): string {
+  return date.toLocaleDateString('en-GB', {
+    weekday: 'short',
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+  });
+}
+
 export function getDefaultTimeSlot(): string {
   const hour = new Date().getHours();
   if (hour < 12) return 'Morning';

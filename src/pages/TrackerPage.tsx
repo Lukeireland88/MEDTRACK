@@ -4,7 +4,6 @@ import { ClipboardList, Plus, NotebookPen, Pill, Settings } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import { DosingMode, MedicationDoseEvent, MedicationWithSlots, SlotDoseState, TimeSlot } from '../types';
 import {
-  formatTrackerHeading,
   getDefaultTimeSlot,
   toDateInputValue,
   toLocalDateKey,
@@ -1093,23 +1092,21 @@ export default function TrackerPage() {
 
   return (
     <div className="app-page app-tracker-shell" style={pageBg.style}>
-      <div className="app-tracker-column mx-auto flex h-full flex-col px-2 sm:px-4">
+      <div className="app-tracker-column mx-auto flex h-full flex-col px-1 min-[320px]:px-2 sm:px-4">
         <header className="shrink-0 pb-2 pt-[max(0.5rem,env(safe-area-inset-top))] sm:pb-4 sm:pt-6">
-          <div className="mb-2 flex flex-col gap-3 sm:mb-3 lg:flex-row lg:items-center lg:justify-between">
-            <div className="flex min-w-0 flex-1 items-center gap-3">
+          <div className="mb-2 flex flex-col gap-3 sm:mb-3 lg:flex-row lg:flex-wrap lg:items-center lg:justify-between">
+            <div className="flex min-w-0 items-center gap-2 min-[360px]:gap-3 lg:shrink-0">
               <div
                 className="flex h-11 w-11 sm:h-12 sm:w-12 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-brand-500 via-brand-600 to-brand-800 text-white shadow-brand-sm"
                 aria-hidden
               >
                 <Pill className="h-6 w-6 sm:h-7 sm:w-7" strokeWidth={2} />
               </div>
-              <div className="min-w-0 flex-1">
-                <h1 className="app-page-title truncate whitespace-nowrap text-[clamp(1.05rem,4.8vw,1.35rem)] font-bold leading-tight tracking-tight sm:text-3xl">
-                  {formatTrackerHeading(selectedDate)}
-                </h1>
-              </div>
+              <h1 className="app-page-title min-w-0 whitespace-nowrap text-[clamp(0.98rem,4.6vw,1.35rem)] font-bold leading-tight tracking-tight">
+                My Meds Record
+              </h1>
             </div>
-            <div className="hidden shrink-0 flex-wrap items-center justify-end gap-2 lg:flex lg:flex-nowrap">
+            <div className="hidden shrink-0 flex-wrap items-center justify-end gap-2 lg:flex">
               <Link
                 to="/settings"
                 className="inline-flex items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-3 sm:px-4 py-2 text-sm sm:text-base font-semibold text-slate-800 hover:bg-slate-50 active:translate-y-px touch-manipulation whitespace-nowrap"

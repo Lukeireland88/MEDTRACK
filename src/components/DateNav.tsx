@@ -3,6 +3,7 @@ import { Calendar, ChevronLeft, ChevronRight } from 'lucide-react';
 import {
   addLocalDays,
   formatDateNavDateLine,
+  formatDateNavDateLineCompact,
   formatDateNavHeading,
   toLocalDateKey,
   toLocalDateOnly,
@@ -59,6 +60,7 @@ export default function DateNav({ selectedDate, onDateChange }: DateNavProps) {
   const isToday = toLocalDateKey(selectedDate) === toLocalDateKey(now);
   const heading = formatDateNavHeading(selectedDate, now);
   const dateLine = formatDateNavDateLine(selectedDate);
+  const compactDateLine = formatDateNavDateLineCompact(selectedDate);
   const monthName = visibleMonth.toLocaleDateString('en-GB', { month: 'long' });
   const yearLabel = String(visibleMonth.getFullYear());
   const yearPageEnd = yearPage + YEAR_PAGE_SIZE - 1;
@@ -124,7 +126,7 @@ export default function DateNav({ selectedDate, onDateChange }: DateNavProps) {
 
   return (
     <div ref={rootRef} className="relative mb-1 sm:mb-2">
-      <div className="relative flex items-center rounded-2xl border border-brand-200/80 bg-white px-1 py-1 shadow-brand-sm sm:px-1.5 sm:py-1.5">
+      <div className="relative flex items-center rounded-2xl border border-brand-200/80 bg-white px-0 py-1 shadow-brand-sm min-[320px]:px-0.5 sm:px-1.5 sm:py-1.5">
         <button
           type="button"
           onClick={handlePrevDay}
@@ -137,18 +139,19 @@ export default function DateNav({ selectedDate, onDateChange }: DateNavProps) {
         <button
           type="button"
           onClick={() => setPickerOpen((open) => !open)}
-          className="flex min-h-11 min-w-0 flex-1 flex-col items-center justify-center rounded-xl px-1 py-1 text-center touch-manipulation transition-colors hover:bg-brand-50/70 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600"
+          className="flex min-h-11 min-w-0 flex-1 flex-col items-center justify-center rounded-xl px-0.5 py-1 text-center touch-manipulation transition-colors hover:bg-brand-50/70 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600 sm:px-1"
           aria-label="Choose date"
           aria-haspopup="dialog"
           aria-expanded={pickerOpen}
           aria-controls={pickerId}
         >
-          <span className="max-w-full truncate whitespace-nowrap text-base font-bold leading-tight text-brand-700 sm:text-lg">
+          <span className="max-w-full truncate whitespace-nowrap text-[clamp(0.9rem,4.2vw,1.125rem)] font-bold leading-tight text-brand-700 sm:text-lg">
             {heading}
           </span>
-          <span className="mt-0.5 flex max-w-full items-center justify-center gap-1 text-[0.7rem] font-medium leading-tight text-slate-500 sm:text-sm">
-            <span className="truncate whitespace-nowrap">{dateLine}</span>
-            <Calendar className="h-3.5 w-3.5 shrink-0 text-brand-600" strokeWidth={2} aria-hidden />
+          <span className="mt-0.5 flex max-w-full items-center justify-center gap-1 text-[clamp(0.62rem,2.8vw,0.75rem)] font-medium leading-tight text-slate-500 sm:text-sm">
+            <span className="truncate whitespace-nowrap min-[320px]:hidden">{compactDateLine}</span>
+            <span className="hidden truncate whitespace-nowrap min-[320px]:inline">{dateLine}</span>
+            <Calendar className="hidden h-3.5 w-3.5 shrink-0 text-brand-600 min-[320px]:block" strokeWidth={2} aria-hidden />
           </span>
         </button>
 
