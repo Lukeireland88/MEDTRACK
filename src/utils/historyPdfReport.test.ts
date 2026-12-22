@@ -107,6 +107,8 @@ describe('history PDF report', () => {
     expect(html).toContain('Felt unwell');
     expect(html).toContain('Slept poorly');
     expect(html).toContain('Recorded at');
+    expect(html).toContain('<th>Date</th>');
+    expect(html).not.toContain('<th>Scheduled</th>');
     expect(html).toContain('<table>');
     expect(html).not.toContain('print-events');
     expect(html).not.toContain('event-card');

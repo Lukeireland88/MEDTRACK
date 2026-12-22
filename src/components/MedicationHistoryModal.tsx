@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Clock } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import { DosingMode, MedicationDoseEvent, MedicationLog } from '../types';
-import { formatScheduledSession, recordingTimeLabel } from '../utils/historyDisplay';
+import { formatHistoryEventDate, recordingTimeLabel } from '../utils/historyDisplay';
 import { unloggedSessionLabel, unloggedSessionStatus } from '../utils/sessionReporting';
 import { statusTone } from '../utils/statusTone';
 import Modal from './ui/Modal';
@@ -82,10 +82,9 @@ export default function MedicationHistoryModal({
     }
   };
 
-  const scheduledLabel = formatScheduledSession(
-    doseDate,
-    dosingMode === 'time_slots' ? timeSlotName : 'Flexible'
-  );
+  const historyKind = dosingMode === 'time_slots' ? 'slot' : 'flexible';
+  const dateCaption = historyKind === 'slot' ? 'Scheduled' : 'Date';
+  const dateLabel = formatHistoryEventDate(historyKind, doseDate, timeSlotName);
 
   const emptySlotStatus = paused
     ? 'Paused'
@@ -105,7 +104,9 @@ export default function MedicationHistoryModal({
             {medicationName}
             {dosingMode === 'time_slots' ? ` — ${timeSlotName}` : ' — flexible doses'}
           </span>
-          <span className="block text-xs text-slate-500 mt-0.5">{scheduledLabel}</span>
+          <span className="block text-xs text-slate-500 mt-0.5">
+            {dateCaption} {dateLabel}
+          </span>
         </>
       }
     >
@@ -123,7 +124,9 @@ export default function MedicationHistoryModal({
           doseEvents.length === 0 ? (
             <div className="text-center text-slate-500 py-8 space-y-1">
               <p>No doses logged on this date.</p>
-              <p className="text-xs">{scheduledLabel}</p>
+              <p className="text-xs">
+                {dateCaption} {dateLabel}
+              </p>
               <p className="text-xs">No recording time</p>
             </div>
           ) : (
@@ -136,7 +139,9 @@ export default function MedicationHistoryModal({
                   <Clock className="w-5 h-5 text-slate-500 mt-1 shrink-0" />
                   <div className="flex-1 min-w-0">
                     <span className={`font-semibold ${statusTone.taken.text}`}>Dose logged</span>
-                    <p className="text-sm text-slate-600 mt-1">{scheduledLabel}</p>
+                    <p className="text-sm text-slate-600 mt-1">
+                      {dateCaption} {dateLabel}
+                    </p>
                     <p className="text-sm text-slate-600 mt-1">{recordingTimeLabel(ev.taken_at)}</p>
                   </div>
                 </div>
@@ -149,7 +154,9 @@ export default function MedicationHistoryModal({
               {emptySlotStatus}
             </p>
             <p className="mt-1 font-semibold text-slate-900">{medicationName}</p>
-            <p className="mt-1 text-sm text-slate-600">{scheduledLabel}</p>
+            <p className="mt-1 text-sm text-slate-600">
+              {dateCaption} {dateLabel}
+            </p>
             <p className="mt-1 text-sm text-slate-600">No recording time</p>
           </div>
         ) : (
@@ -168,7 +175,9 @@ export default function MedicationHistoryModal({
                   >
                     {log.action === 'checked' ? 'Marked as taken' : 'Marked as not taken'}
                   </span>
-                  <p className="text-sm text-slate-600 mt-1">{scheduledLabel}</p>
+                  <p className="text-sm text-slate-600 mt-1">
+                    {dateCaption} {dateLabel}
+                  </p>
                   <p className="text-sm text-slate-600 mt-1">{recordingTimeLabel(log.logged_at)}</p>
                   {log.action === 'unchecked' && log.reason && (
                     <p className="text-sm text-amber-900 mt-2 font-medium">Reason: {log.reason}</p>

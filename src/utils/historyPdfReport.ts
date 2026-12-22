@@ -77,7 +77,7 @@ function eventRowsHtml(events: HistoryPdfEventRow[]): string {
   return `<table>
     <thead>
       <tr>
-        <th>Scheduled</th>
+        <th>Date</th>
         <th>Medication</th>
         <th>Session</th>
         <th>Status</th>

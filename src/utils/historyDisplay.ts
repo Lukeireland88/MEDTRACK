@@ -19,6 +19,22 @@ export function formatScheduledSession(
   return session ? `${dateLabel} · ${session}` : dateLabel;
 }
 
+export type HistoryDateKind = 'slot' | 'flexible' | 'symptom' | 'timeline';
+
+/** Only time-slot doses are scheduled. Notes, seizures, and flexible doses are logged events. */
+export function historyDateCaption(kind: HistoryDateKind): 'Scheduled' | 'Date' {
+  return kind === 'slot' ? 'Scheduled' : 'Date';
+}
+
+export function formatHistoryEventDate(
+  kind: HistoryDateKind,
+  dateKey: string,
+  sessionName: string | null | undefined
+): string {
+  if (kind === 'slot') return formatScheduledSession(dateKey, sessionName);
+  return formatScheduledDate(dateKey);
+}
+
 export function formatRecordingTime(iso: string): string {
   return new Date(iso).toLocaleString('en-GB', {
     day: 'numeric',

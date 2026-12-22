@@ -9,10 +9,11 @@ import { useToast } from '../contexts/ToastContext';
 import { last7DaysRange, toDateInputValue, toLocalDateKey, toLocalDateOnly } from '../utils/dateUtils';
 import { inferUnrecordedDoseRows } from '../utils/inferUnrecordedDoses';
 import {
+  formatHistoryEventDate,
   formatRecordingTime,
   formatScheduledDate,
-  formatScheduledSession,
   historyCardSupportingText,
+  historyDateCaption,
   recordingTimeLabel,
 } from '../utils/historyDisplay';
 import { unloggedSessionHistoryVariant } from '../utils/sessionReporting';
@@ -804,8 +805,8 @@ export default function HistoryReportPage() {
 
   const formatDoseDay = (d: string) => formatScheduledDate(d);
 
-  const scheduledLabel = (row: UnifiedRow) =>
-    formatScheduledSession(row.doseDate, row.kind === 'slot' || row.kind === 'flexible' ? row.sessionName : null);
+  const historyDateText = (row: UnifiedRow) =>
+    formatHistoryEventDate(row.kind, row.doseDate, row.sessionName);
 
   const filteredRows = useMemo(() => {
     if (eventFilter === 'all') return rows;
@@ -829,8 +830,8 @@ export default function HistoryReportPage() {
     const filename = `medication-history_${from}_to_${to}.csv`;
 
     const header = [
-      'Scheduled date (ISO)',
-      'Scheduled date',
+      'Date (ISO)',
+      'Date',
       'Session',
       'Medication',
       'Status',
@@ -902,7 +903,7 @@ export default function HistoryReportPage() {
     });
 
     const events: HistoryPdfEventRow[] = filteredRows.map((row) => ({
-      doseDayLabel: scheduledLabel(row),
+      doseDayLabel: historyDateText(row),
       medicationName: row.medicationName,
       sessionLabel: row.sessionName ?? '',
       statusLabel: variantBadge(row.variant).label,
@@ -1387,7 +1388,7 @@ export default function HistoryReportPage() {
                             </div>
                             <p className="font-semibold text-gray-900 break-words">{row.medicationName}</p>
                             <p className="text-gray-600 mt-1">
-                              <span className="font-medium text-gray-500">Scheduled </span>
+                              <span className="font-medium text-gray-500">Date </span>
                               {formatDoseDay(row.doseDate)}
                             </p>
                             <p className="text-gray-700 mt-2">{row.detail}</p>
@@ -1501,8 +1502,8 @@ export default function HistoryReportPage() {
                         </div>
                         <p className="font-semibold text-gray-900 break-words">{row.medicationName}</p>
                         <p className="text-gray-600 mt-1">
-                          <span className="font-medium text-gray-500">Scheduled </span>
-                          {scheduledLabel(row)}
+                          <span className="font-medium text-gray-500">{historyDateCaption(row.kind)} </span>
+                          {historyDateText(row)}
                         </p>
                         <p className="text-gray-600 mt-1">
                           {row.recordedAt ? (
@@ -1527,7 +1528,7 @@ export default function HistoryReportPage() {
                 <table className="w-full border-collapse min-w-0 table-fixed">
                   <thead>
                     <tr className="bg-gray-50 text-left text-xs sm:text-sm text-gray-600 border-b border-gray-200">
-                      <th className="p-3 font-semibold">Scheduled</th>
+                      <th className="p-3 font-semibold">Date</th>
                       <th className="p-3 font-semibold">Medication</th>
                       <th className="p-3 font-semibold">Status</th>
                       <th className="p-3 font-semibold">Recorded at</th>
@@ -1543,7 +1544,7 @@ export default function HistoryReportPage() {
                           className={`border-b border-gray-100 text-sm ${rowVariantTableClass(row.variant)}`}
                         >
                           <td className="p-3 pl-4 align-top text-gray-900">
-                            {scheduledLabel(row)}
+                            {historyDateText(row)}
                           </td>
                           <td className="p-3 align-top font-medium text-gray-900 break-words">
                             {row.medicationName}
