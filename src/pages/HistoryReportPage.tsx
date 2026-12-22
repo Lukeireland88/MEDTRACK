@@ -2,6 +2,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 import { createPortal } from 'react-dom';
 import { Link, useSearchParams } from 'react-router-dom';
 import { ArrowLeft, ChevronDown, ChevronRight, ClipboardList, Download, LogIn, Pencil, Printer } from 'lucide-react';
+import HistoryLegendScroller from '../components/HistoryLegendScroller';
 import { supabase } from '../lib/supabase';
 import { useAuth } from '../contexts/AuthContext';
 import { usePageBackgroundProps } from '../contexts/PreferencesContext';
@@ -1311,7 +1312,7 @@ export default function HistoryReportPage() {
                   </button>
                   </div>
                 </div>
-                <div className="mt-1 flex items-center gap-1 overflow-x-auto text-xs text-gray-500 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+                <HistoryLegendScroller>
                     <button
                       type="button"
                       onClick={() => toggleLegendFilter('slot_taken')}
@@ -1396,7 +1397,7 @@ export default function HistoryReportPage() {
                       <span className="inline-block w-2 h-2 rounded-full bg-amber-500" aria-hidden />
                       Notes
                     </button>
-                </div>
+                </HistoryLegendScroller>
               </div>
 
               <div className="app-shell-scroll min-h-0 flex-1 overflow-auto overscroll-contain">
