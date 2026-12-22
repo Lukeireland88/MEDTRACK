@@ -29,9 +29,14 @@ export function historyDateCaption(kind: HistoryDateKind): 'Scheduled' | 'Date' 
 export function formatHistoryEventDate(
   kind: HistoryDateKind,
   dateKey: string,
-  sessionName: string | null | undefined
+  sessionName: string | null | undefined,
+  prescribedTimeLabel?: string | null
 ): string {
-  if (kind === 'slot') return formatScheduledSession(dateKey, sessionName);
+  if (kind === 'slot') {
+    const scheduled = formatScheduledSession(dateKey, sessionName);
+    const time = prescribedTimeLabel?.trim();
+    return time ? `${scheduled} · ${time}` : scheduled;
+  }
   return formatScheduledDate(dateKey);
 }
 

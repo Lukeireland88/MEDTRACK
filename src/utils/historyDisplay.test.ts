@@ -20,6 +20,9 @@ describe('history display labels', () => {
     expect(historyDateCaption('symptom')).toBe('Date');
     expect(historyDateCaption('timeline')).toBe('Date');
     expect(formatHistoryEventDate('slot', '2026-12-22', 'Morning')).toBe('22 December 2026 · Morning');
+    expect(formatHistoryEventDate('slot', '2026-12-22', 'Night', '9:00 pm')).toBe(
+      '22 December 2026 · Night · 9:00 pm'
+    );
     expect(formatHistoryEventDate('flexible', '2026-12-22', 'Flexible')).toBe('22 December 2026');
     expect(formatHistoryEventDate('symptom', '2026-04-24', null)).toBe('24 April 2026');
     expect(formatHistoryEventDate('timeline', '2026-04-24', null)).toBe('24 April 2026');

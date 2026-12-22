@@ -45,11 +45,15 @@ export interface MedicationSlot {
   id: string;
   medication_id: string;
   time_slot_id: string;
+  /** Optional prescribed local time (`HH:mm` or `HH:mm:ss`). */
+  prescribed_time?: string | null;
 }
 
 export interface MedicationWithSlots extends Medication {
   time_slot_names: string[];
   is_multiple: boolean;
+  /** Optional prescribed times keyed by session name, stored as `HH:mm`. */
+  slot_times?: Record<string, string>;
 }
 
 export interface MedicationDoseEvent {

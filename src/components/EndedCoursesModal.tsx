@@ -6,6 +6,7 @@ import { useAuth } from '../contexts/AuthContext';
 import { useToast } from '../contexts/ToastContext';
 import type { MedicationWithSlots, TimeSlot } from '../types';
 import { toDateKeyFromDb, toLocalDateKey } from '../utils/dateUtils';
+import { collectMedicationSlotMaps } from '../utils/medicationSlots';
 import { sortMedicationSlotNames } from '../utils/timeSlotUtils';
 import { isMobileAppLayout } from '../hooks/useMobileAppLayout';
 import { medicationEditPath } from '../utils/appNav';
@@ -64,22 +65,14 @@ export default function EndedCoursesModal({ isOpen, onClose }: EndedCoursesModal
       }
 
       const medIds = allMeds.map((m) => m.id);
-      const { data: allSlots } = await supabase
+      const { data: allSlots, error: slotsError } = await supabase
         .from('medication_slots')
-        .select(`medication_id, time_slots (name, id)`)
+        .select(`medication_id, prescribed_time, time_slots (name, id)`)
         .in('medication_id', medIds);
+      if (slotsError) throw slotsError;
 
-      const slotsByMed: Record<string, string[]> = {};
-      allSlots?.forEach((slot: any) => {
-        const medId = slot.medication_id;
-        const slotName = Array.isArray(slot.time_slots)
-          ? slot.time_slots[0]?.name
-          : slot.time_slots?.name;
-        if (!slotsByMed[medId]) slotsByMed[medId] = [];
-        if (slotName && !slotsByMed[medId].includes(slotName)) {
-          slotsByMed[medId].push(slotName);
-        }
-      });
+      const slotMaps = collectMedicationSlotMaps(allSlots ?? []);
+      const slotsByMed = slotMaps.namesByMed;
 
       const viewingDate = toLocalDateKey(new Date());
 
@@ -94,6 +87,7 @@ export default function EndedCoursesModal({ isOpen, onClose }: EndedCoursesModal
           dosing_mode: dosingMode,
           target_doses_per_day: targetDoses,
           time_slot_names: timeSlotNames,
+          slot_times: slotMaps.timesByMed[med.id as string] ?? {},
           is_multiple: dosingMode === 'time_slots' && timeSlotNames.length > 1,
         } as MedicationWithSlots;
       });

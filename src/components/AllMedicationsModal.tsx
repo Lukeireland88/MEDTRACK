@@ -3,6 +3,8 @@ import { useNavigate } from 'react-router-dom';
 import { Pencil, Pill } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import type { MedicationWithSlots, TimeSlot } from '../types';
+import { collectMedicationSlotMaps } from '../utils/medicationSlots';
+import { formatSessionListWithTimes } from '../utils/prescribedTime';
 import { sortMedicationSlotNames } from '../utils/timeSlotUtils';
 import { isMobileAppLayout } from '../hooks/useMobileAppLayout';
 import { medicationEditPath } from '../utils/appNav';
@@ -67,22 +69,18 @@ export default function AllMedicationsModal({
       }
 
       const medIds = allMeds.map((m) => m.id);
-      const { data: allSlots } = await supabase
+      const { data: allSlots, error: slotsError } = await supabase
         .from('medication_slots')
-        .select(`medication_id, time_slots (name, id)`)
+        .select(`medication_id, prescribed_time, time_slots (name, id)`)
         .in('medication_id', medIds);
+      if (slotsError) {
+        showError('Could not load medications.');
+        setMedications([]);
+        return;
+      }
 
-      const slotsByMed: Record<string, string[]> = {};
-      allSlots?.forEach((slot: any) => {
-        const medId = slot.medication_id;
-        const slotName = Array.isArray(slot.time_slots)
-          ? slot.time_slots[0]?.name
-          : slot.time_slots?.name;
-        if (!slotsByMed[medId]) slotsByMed[medId] = [];
-        if (slotName && !slotsByMed[medId].includes(slotName)) {
-          slotsByMed[medId].push(slotName);
-        }
-      });
+      const slotMaps = collectMedicationSlotMaps(allSlots ?? []);
+      const slotsByMed = slotMaps.namesByMed;
 
       const mappedWithSlots: MedicationWithSlots[] = allMeds
         .map((med: Record<string, unknown>) => {
@@ -99,6 +97,7 @@ export default function AllMedicationsModal({
             dosing_mode: dosingMode,
             target_doses_per_day: targetDoses,
             time_slot_names: timeSlotNames,
+            slot_times: slotMaps.timesByMed[med.id as string] ?? {},
             is_multiple: dosingMode === 'time_slots' && timeSlotNames.length > 1,
           } as MedicationWithSlots;
         })
@@ -202,7 +201,10 @@ export default function AllMedicationsModal({
                       ? 'Flexible'
                       : med.when_text || '—'}
                     {med.dosing_mode === 'time_slots' && med.time_slot_names?.length ? (
-                      <span className="text-slate-500"> · {med.time_slot_names.join(', ')}</span>
+                      <span className="text-slate-500">
+                        {' '}
+                        · {formatSessionListWithTimes(med.time_slot_names, med.slot_times)}
+                      </span>
                     ) : null}
                   </div>
                 </div>

@@ -57,6 +57,7 @@ import { isDue, isPaused } from '../utils/scheduleUtils';
 import { isMobileAppLayout } from '../hooks/useMobileAppLayout';
 import { deleteMedicationRecord, medicationToFormData, saveMedicationRecord } from '../utils/medicationRecords';
 import { saveSeizureRecord, saveTimelineEventRecord } from '../utils/observationRecords';
+import { collectMedicationSlotMaps } from '../utils/medicationSlots';
 
 export default function TrackerPage() {
   const location = useLocation();
@@ -358,25 +359,18 @@ export default function TrackerPage() {
       const medIds = allMeds.map(m => m.id);
 
       // Load all time slots for all medications
-      const { data: allSlots } = await supabase
+      const { data: allSlots, error: slotsError } = await supabase
         .from('medication_slots')
         .select(`
           medication_id,
+          prescribed_time,
           time_slots (name, id)
         `)
         .in('medication_id', medIds);
+      if (slotsError) throw slotsError;
 
-      const slotsByMed: Record<string, string[]> = {};
-      allSlots?.forEach((slot: any) => {
-        const medId = slot.medication_id;
-        const slotName = slot.time_slots?.name;
-        if (!slotsByMed[medId]) {
-          slotsByMed[medId] = [];
-        }
-        if (slotName && !slotsByMed[medId].includes(slotName)) {
-          slotsByMed[medId].push(slotName);
-        }
-      });
+      const slotMaps = collectMedicationSlotMaps(allSlots ?? []);
+      const slotsByMed = slotMaps.namesByMed;
 
       const viewingDate = toLocalDateKey(selectedDate);
       const legacyOrder = ['Morning', 'Lunch', 'Evening', 'Night'];
@@ -409,6 +403,7 @@ export default function TrackerPage() {
             med.min_interval_minutes != null ? Number(med.min_interval_minutes) : null,
           icon: normalizeMedicationIcon(med.icon),
           time_slot_names: timeSlotNames,
+          slot_times: slotMaps.timesByMed[med.id] ?? {},
           is_multiple: dosingMode === 'time_slots' && timeSlotNames.length > 1,
         };
       });

@@ -5,6 +5,7 @@ import type { MedicationFormData } from '../components/AddMedicationModal';
 import { toLocalDateKey } from './dateUtils';
 import { normalizeMedicationIcon } from './medicationIcons';
 import { optionalMedicationText } from './medicationDetails';
+import { normalizePrescribedTime } from './prescribedTime';
 
 export function medicationToFormData(med: MedicationWithSlots): MedicationFormData {
   return {
@@ -13,6 +14,7 @@ export function medicationToFormData(med: MedicationWithSlots): MedicationFormDa
     icon: normalizeMedicationIcon(med.icon),
     dosingMode: med.dosing_mode ?? 'time_slots',
     timeSlots: med.time_slot_names,
+    slotTimes: med.slot_times ?? {},
     targetDosesPerDay: med.target_doses_per_day != null ? med.target_doses_per_day : '',
     maxDoses24h: med.max_doses_24h != null ? med.max_doses_24h : '',
     minIntervalMinutes: med.min_interval_minutes != null ? med.min_interval_minutes : '',
@@ -165,17 +167,27 @@ export async function saveMedicationRecord({
 
       if (medError) throw medError;
 
-      await supabase.from('medication_slots').delete().eq('medication_id', formData.id);
+      const { error: slotDeleteError } = await supabase
+        .from('medication_slots')
+        .delete()
+        .eq('medication_id', formData.id);
+      if (slotDeleteError) throw slotDeleteError;
 
       if (!isFlexible) {
-        const { data: timeSlots } = await supabase.from('time_slots').select('id, name').in('name', formData.timeSlots);
+        const { data: timeSlots, error: slotLookupError } = await supabase
+          .from('time_slots')
+          .select('id, name')
+          .in('name', formData.timeSlots);
+        if (slotLookupError) throw slotLookupError;
 
         if (timeSlots?.length) {
           const slots = timeSlots.map((slot) => ({
             medication_id: formData.id,
             time_slot_id: slot.id,
+            prescribed_time: normalizePrescribedTime(formData.slotTimes?.[slot.name]),
           }));
-          await supabase.from('medication_slots').insert(slots);
+          const { error: slotInsertError } = await supabase.from('medication_slots').insert(slots);
+          if (slotInsertError) throw slotInsertError;
         }
       }
       savedMedId = formData.id;
@@ -199,14 +211,20 @@ export async function saveMedicationRecord({
       if (!newMed) throw new Error('No medication returned after insert');
 
       if (!isFlexible) {
-        const { data: timeSlots } = await supabase.from('time_slots').select('id, name').in('name', formData.timeSlots);
+        const { data: timeSlots, error: slotLookupError } = await supabase
+          .from('time_slots')
+          .select('id, name')
+          .in('name', formData.timeSlots);
+        if (slotLookupError) throw slotLookupError;
 
         if (timeSlots?.length) {
           const slots = timeSlots.map((slot) => ({
             medication_id: newMed.id,
             time_slot_id: slot.id,
+            prescribed_time: normalizePrescribedTime(formData.slotTimes?.[slot.name]),
           }));
-          await supabase.from('medication_slots').insert(slots);
+          const { error: slotInsertError } = await supabase.from('medication_slots').insert(slots);
+          if (slotInsertError) throw slotInsertError;
         }
       }
       savedMedId = newMed.id;

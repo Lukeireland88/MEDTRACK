@@ -152,7 +152,7 @@ The app expects tables including:
 | `time_slots` | Morning / Lunch / Evening / Night (with sort order) |
 | `medications` | Name, schedule fields, `active`, `dosing_mode` (`time_slots` \| `flexible_daily`), `target_doses_per_day`, optional `notes` / `end_date` |
 | `medication_course_periods` | Course history: multiple start/end windows for repeat courses/rescue meds |
-| `medication_slots` | Links medications to time slots |
+| `medication_slots` | Links medications to time slots, with an optional `prescribed_time` |
 | `doses_taken` | Slot-based taken state per med, slot, and date |
 | `medication_logs` | Audit log for check/uncheck actions on slot-based doses |
 | `medication_dose_events` | Flexible-mode doses with `taken_at`, `dose_date`, `amount` |
@@ -166,6 +166,12 @@ Configure Row Level Security so each user only sees their own rows (policies dep
 - `schedule_type`: `daily` | `days_of_week` | `every_n_days_from_start`
 - `days_of_week`: integers 1–7 (1 = Monday, 7 = Sunday) when using `days_of_week`
 - `start_date` / `interval_days`: for `every_n_days_from_start`
+
+### Optional prescribed times (`medication_slots`)
+
+- `prescribed_time`: optional local clock time for that medication in that session, for example `21:00`
+- Leave blank when no clock time was prescribed. This is separate from `time_slots.default_after_hour`, which only chooses the tracker tab that opens first
+- Apply migration `20261222180000_medication_slot_prescribed_time.sql` before using this field
 
 ### Customization
 

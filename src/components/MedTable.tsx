@@ -29,6 +29,11 @@ import {
 import { medicationIconComponent } from '../utils/medicationIcons';
 import { medicationStrengthDoseLabel } from '../utils/medicationDetails';
 import {
+  formatPrescribedTimeLabel,
+  formatSessionListWithTimes,
+  prescribedTimeForSession,
+} from '../utils/prescribedTime';
+import {
   sameSlotDose,
   shouldHoldRecordedMove,
   trackerDoseMoveTiming,
@@ -895,6 +900,9 @@ export default function MedTable({
               });
               const MedIcon = medicationIconComponent(med.icon);
               const strengthDose = medicationStrengthDoseLabel(med);
+              const prescribedLabel = !isFlexible
+                ? formatPrescribedTimeLabel(prescribedTimeForSession(med.slot_times, sessionLabel))
+                : null;
 
               const takenCell = (
                 <td className="p-3 border-b border-slate-200 align-top">
@@ -985,7 +993,7 @@ export default function MedTable({
                     )}
                     {!isFlexible && med.is_multiple && (
                       <span className="block mt-1 text-xs px-2 py-1 border border-slate-200 rounded-full w-fit text-gray-600">
-                        Multiple: {med.time_slot_names.join(', ')}
+                        Multiple: {formatSessionListWithTimes(med.time_slot_names, med.slot_times)}
                       </span>
                     )}
                     {notTakenRecorded && slotDose?.notTakenReason && (
@@ -996,6 +1004,9 @@ export default function MedTable({
                   </td>
                   <td className="p-3 border-b border-slate-200">
                     {isFlexible ? 'Flexible' : med.when_text}
+                    {prescribedLabel && (
+                      <span className="mt-0.5 block text-xs text-slate-600">Due {prescribedLabel}</span>
+                    )}
                     {!due && !paused && (
                       <span className="mt-0.5 block text-xs text-slate-500">
                         Next due:{' '}
@@ -1113,6 +1124,9 @@ export default function MedTable({
           const target = med.target_doses_per_day;
           const flexComplete =
             isFlexible && target != null && flexCount >= target && due;
+          const prescribedLabel = !isFlexible
+            ? formatPrescribedTimeLabel(prescribedTimeForSession(med.slot_times, sessionLabel))
+            : null;
           const rowSurface = medRowSurfaceClass({
             paused,
             due,
@@ -1197,6 +1211,9 @@ export default function MedTable({
               )}
               <div className="text-xs text-gray-600 mb-1">
                 {isFlexible ? 'Flexible' : med.when_text}
+                {prescribedLabel && (
+                  <span className="mt-0.5 block text-[11px] text-slate-600">Due {prescribedLabel}</span>
+                )}
                 {!due && !paused && (
                   <span className="mt-0.5 block text-[11px] text-slate-500">
                     Next due:{' '}
@@ -1235,7 +1252,7 @@ export default function MedTable({
               )}
               {!isFlexible && med.is_multiple && (
                 <span className="inline-block text-xs px-2 py-0.5 border border-slate-200 rounded-full text-gray-600">
-                  Multiple: {med.time_slot_names.join(', ')}
+                  Multiple: {formatSessionListWithTimes(med.time_slot_names, med.slot_times)}
                 </span>
               )}
               {med.notes && (

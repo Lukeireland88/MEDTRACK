@@ -44,6 +44,8 @@ export interface MedicationFormData {
   icon: MedicationIconKey;
   dosingMode: 'time_slots' | 'flexible_daily';
   timeSlots: string[];
+  /** Optional prescribed times keyed by session name (`HH:mm`). */
+  slotTimes: Record<string, string>;
   targetDosesPerDay: number | '';
   /** Optional safety ceiling over rolling 24h */
   maxDoses24h: number | '';
@@ -90,6 +92,7 @@ export default function AddMedicationModal({
     icon: DEFAULT_MEDICATION_ICON,
     dosingMode: 'time_slots',
     timeSlots: [],
+    slotTimes: {},
     targetDosesPerDay: '',
     maxDoses24h: '',
     minIntervalMinutes: '',
@@ -124,6 +127,7 @@ export default function AddMedicationModal({
         minIntervalMinutes: rest.minIntervalMinutes ?? '',
         strength: rest.strength ?? '',
         prescribedDose: rest.prescribedDose ?? '',
+        slotTimes: rest.slotTimes ?? {},
       });
       setShowSafetyLimits(
         (rest.maxDoses24h !== '' && rest.maxDoses24h != null) ||
@@ -136,6 +140,7 @@ export default function AddMedicationModal({
         icon: DEFAULT_MEDICATION_ICON,
         dosingMode: 'time_slots',
         timeSlots: [],
+        slotTimes: {},
         targetDosesPerDay: '',
         maxDoses24h: '',
         minIntervalMinutes: '',
@@ -236,6 +241,16 @@ export default function AddMedicationModal({
       showError('Select at least one time of day, or switch to flexible daily dosing.');
       return;
     }
+    if (formData.dosingMode === 'time_slots') {
+      const invalidSlot = formData.timeSlots.find((slot) => {
+        const value = formData.slotTimes[slot];
+        return Boolean(value) && !/^\d{2}:\d{2}$/.test(value);
+      });
+      if (invalidSlot) {
+        showError(`Enter a valid time for ${invalidSlot}, or leave it blank.`);
+        return;
+      }
+    }
     if (formData.dosingMode === 'flexible_daily') {
       const n =
         formData.targetDosesPerDay === '' ? null : Number(formData.targetDosesPerDay);
@@ -282,12 +297,18 @@ export default function AddMedicationModal({
   };
 
   const toggleTimeSlot = (slot: string) => {
-    setFormData((prev) => ({
-      ...prev,
-      timeSlots: prev.timeSlots.includes(slot)
-        ? prev.timeSlots.filter((s) => s !== slot)
-        : [...prev.timeSlots, slot],
-    }));
+    setFormData((prev) => {
+      const selected = prev.timeSlots.includes(slot);
+      const nextTimes = { ...prev.slotTimes };
+      if (selected) delete nextTimes[slot];
+      return {
+        ...prev,
+        timeSlots: selected
+          ? prev.timeSlots.filter((s) => s !== slot)
+          : [...prev.timeSlots, slot],
+        slotTimes: nextTimes,
+      };
+    });
   };
 
   const toggleDayOfWeek = (day: number) => {
@@ -450,21 +471,52 @@ export default function AddMedicationModal({
           {formData.dosingMode === 'time_slots' && (
             <div>
               <label className="block text-sm font-semibold mb-2">Sessions</label>
-              <div className="grid grid-cols-2 gap-3">
-                {sessionLabels.map((slot) => (
-                  <label
-                    key={slot}
-                    className="flex items-center gap-2 cursor-pointer p-2 hover:bg-gray-50 rounded-lg"
-                  >
-                    <input
-                      type="checkbox"
-                      checked={formData.timeSlots.includes(slot)}
-                      onChange={() => toggleTimeSlot(slot)}
-                      className="w-5 h-5 accent-brand-600"
-                    />
-                    <span>{slot}</span>
-                  </label>
-                ))}
+              <p className="mb-2 text-xs text-gray-600">
+                Optional times are the prescribed times for each selected session. They do not change
+                which tracker tab opens first.
+              </p>
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                {sessionLabels.map((slot) => {
+                  const checked = formData.timeSlots.includes(slot);
+                  return (
+                    <div key={slot} className="rounded-lg p-2 hover:bg-gray-50">
+                      <label className="flex items-center gap-2 cursor-pointer">
+                        <input
+                          type="checkbox"
+                          checked={checked}
+                          onChange={() => toggleTimeSlot(slot)}
+                          className="w-5 h-5 accent-brand-600"
+                        />
+                        <span>{slot}</span>
+                      </label>
+                      {checked && (
+                        <div className="mt-2 pl-7">
+                          <label
+                            htmlFor={`slot-time-${slot}`}
+                            className="mb-1 block text-xs font-semibold text-gray-600"
+                          >
+                            Time (optional)
+                          </label>
+                          <input
+                            id={`slot-time-${slot}`}
+                            type="time"
+                            value={formData.slotTimes[slot] ?? ''}
+                            onChange={(e) =>
+                              setFormData((prev) => ({
+                                ...prev,
+                                slotTimes: {
+                                  ...prev.slotTimes,
+                                  [slot]: e.target.value,
+                                },
+                              }))
+                            }
+                            className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-brand-500"
+                          />
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
               </div>
             </div>
           )}

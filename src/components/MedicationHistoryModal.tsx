@@ -3,6 +3,7 @@ import { Clock } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import { DosingMode, MedicationDoseEvent, MedicationLog } from '../types';
 import { formatHistoryEventDate, recordingTimeLabel } from '../utils/historyDisplay';
+import { formatPrescribedTimeLabel } from '../utils/prescribedTime';
 import { unloggedSessionLabel, unloggedSessionStatus } from '../utils/sessionReporting';
 import { statusTone } from '../utils/statusTone';
 import Modal from './ui/Modal';
@@ -35,6 +36,7 @@ export default function MedicationHistoryModal({
 }: MedicationHistoryModalProps) {
   const [logs, setLogs] = useState<MedicationLog[]>([]);
   const [doseEvents, setDoseEvents] = useState<MedicationDoseEvent[]>([]);
+  const [prescribedTimeLabel, setPrescribedTimeLabel] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -59,24 +61,36 @@ export default function MedicationHistoryModal({
         if (queryError) throw queryError;
         setDoseEvents(data || []);
         setLogs([]);
+        setPrescribedTimeLabel(null);
       } else {
-        const { data, error: queryError } = await supabase
-          .from('medication_logs')
-          .select('*')
-          .eq('medication_id', medicationId)
-          .eq('time_slot_id', timeSlotId)
-          .eq('dose_date', doseDate)
-          .order('logged_at', { ascending: false });
+        const [{ data, error: queryError }, { data: slotLink, error: slotError }] = await Promise.all([
+          supabase
+            .from('medication_logs')
+            .select('*')
+            .eq('medication_id', medicationId)
+            .eq('time_slot_id', timeSlotId)
+            .eq('dose_date', doseDate)
+            .order('logged_at', { ascending: false }),
+          supabase
+            .from('medication_slots')
+            .select('prescribed_time')
+            .eq('medication_id', medicationId)
+            .eq('time_slot_id', timeSlotId)
+            .maybeSingle(),
+        ]);
 
         if (queryError) throw queryError;
+        if (slotError) throw slotError;
         setLogs(data || []);
         setDoseEvents([]);
+        setPrescribedTimeLabel(formatPrescribedTimeLabel(slotLink?.prescribed_time));
       }
     } catch (err) {
       console.error('Error loading history:', err);
       setError('Could not load history. Please try again.');
       setLogs([]);
       setDoseEvents([]);
+      setPrescribedTimeLabel(null);
     } finally {
       setLoading(false);
     }
@@ -107,6 +121,9 @@ export default function MedicationHistoryModal({
           <span className="block text-xs text-slate-500 mt-0.5">
             {dateCaption} {dateLabel}
           </span>
+          {prescribedTimeLabel ? (
+            <span className="block text-xs text-slate-500 mt-0.5">Prescribed {prescribedTimeLabel}</span>
+          ) : null}
         </>
       }
     >

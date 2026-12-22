@@ -17,6 +17,7 @@ import {
   recordingTimeLabel,
 } from '../utils/historyDisplay';
 import { unloggedSessionHistoryVariant } from '../utils/sessionReporting';
+import { formatPrescribedTimeLabel, normalizePrescribedTime } from '../utils/prescribedTime';
 import {
   buildFlexibleTargetProgressRows,
   type FlexibleTargetProgressRow,
@@ -52,6 +53,7 @@ type UnifiedRow = {
   detail: string;
   variant: HistoryEventVariant;
   sessionName: string | null;
+  prescribedTimeLabel?: string | null;
   notTakenReason: string | null;
   recordedAt: string | null;
   notes: string | null;
@@ -434,6 +436,24 @@ export default function HistoryReportPage() {
       if (eventsError) throw eventsError;
 
       const unified: UnifiedRow[] = [];
+      const prescribedByMedSession = new Map<string, string>();
+      const { data: slotTimeRows, error: slotTimeError } = await supabase
+        .from('medication_slots')
+        .select('medication_id, prescribed_time, time_slots (name)');
+      if (slotTimeError) throw slotTimeError;
+      (slotTimeRows ?? []).forEach((row) => {
+        const slot = Array.isArray(row.time_slots) ? row.time_slots[0] : row.time_slots;
+        const sessionName = (slot as { name?: string } | null)?.name;
+        const time = normalizePrescribedTime(
+          (row as { prescribed_time?: string | null }).prescribed_time
+        );
+        if (!sessionName || !time) return;
+        prescribedByMedSession.set(`${row.medication_id}|${sessionName}`, time);
+      });
+      const prescribedLabelFor = (medicationId: string, sessionName: string | null) =>
+        sessionName
+          ? formatPrescribedTimeLabel(prescribedByMedSession.get(`${medicationId}|${sessionName}`))
+          : null;
 
       const logRows = (logs ?? []) as unknown as MedicationLogRow[];
       logRows.forEach((log) => {
@@ -454,6 +474,7 @@ export default function HistoryReportPage() {
           detail: `${slotName} · ${actionLabel}${reasonSuffix}`,
           variant: log.action === 'checked' ? 'slot_taken' : 'slot_not_taken',
           sessionName: slotName,
+          prescribedTimeLabel: prescribedLabelFor(log.medication_id, slotName),
           notTakenReason: log.action === 'unchecked' ? log.reason : null,
           recordedAt: log.logged_at,
           notes: null,
@@ -660,6 +681,7 @@ export default function HistoryReportPage() {
             detail: u.detail,
             variant: unloggedSessionHistoryVariant(u.status),
             sessionName: u.sessionName,
+            prescribedTimeLabel: prescribedLabelFor(u.medicationId, u.sessionName),
             notTakenReason: null,
             recordedAt: null,
             notes:
@@ -806,7 +828,7 @@ export default function HistoryReportPage() {
   const formatDoseDay = (d: string) => formatScheduledDate(d);
 
   const historyDateText = (row: UnifiedRow) =>
-    formatHistoryEventDate(row.kind, row.doseDate, row.sessionName);
+    formatHistoryEventDate(row.kind, row.doseDate, row.sessionName, row.prescribedTimeLabel);
 
   const filteredRows = useMemo(() => {
     if (eventFilter === 'all') return rows;
@@ -833,6 +855,7 @@ export default function HistoryReportPage() {
       'Date (ISO)',
       'Date',
       'Session',
+      'Prescribed time',
       'Medication',
       'Status',
       'Recorded at (ISO)',
@@ -857,6 +880,7 @@ export default function HistoryReportPage() {
         csvQuote(row.doseDate),
         csvQuote(formatDoseDay(row.doseDate)),
         csvQuote(row.sessionName ?? ''),
+        csvQuote(row.kind === 'slot' ? row.prescribedTimeLabel ?? '' : ''),
         csvQuote(row.medicationName),
         csvQuote(status),
         csvQuote(recordedAt ?? ''),
@@ -871,6 +895,7 @@ export default function HistoryReportPage() {
       [
         csvQuote(row.doseDate),
         csvQuote(formatDoseDay(row.doseDate)),
+        csvQuote(''),
         csvQuote(''),
         csvQuote(row.medicationName),
         csvQuote(targetProgressBadge(row.status).label),
@@ -905,7 +930,10 @@ export default function HistoryReportPage() {
     const events: HistoryPdfEventRow[] = filteredRows.map((row) => ({
       doseDayLabel: historyDateText(row),
       medicationName: row.medicationName,
-      sessionLabel: row.sessionName ?? '',
+      sessionLabel:
+        row.kind === 'slot' && row.prescribedTimeLabel
+          ? `${row.sessionName ?? ''} · ${row.prescribedTimeLabel}`.replace(/^ · /, '')
+          : row.sessionName ?? '',
       statusLabel: variantBadge(row.variant).label,
       recordedAtLabel: recordingTimeLabel(row.recordedAt),
       notTakenReason: row.notTakenReason ?? '',
@@ -1503,8 +1531,14 @@ export default function HistoryReportPage() {
                         <p className="font-semibold text-gray-900 break-words">{row.medicationName}</p>
                         <p className="text-gray-600 mt-1">
                           <span className="font-medium text-gray-500">{historyDateCaption(row.kind)} </span>
-                          {historyDateText(row)}
+                          {formatHistoryEventDate(row.kind, row.doseDate, row.sessionName)}
                         </p>
+                        {row.kind === 'slot' && row.prescribedTimeLabel ? (
+                          <p className="text-gray-600 mt-1">
+                            <span className="font-medium text-gray-500">Prescribed </span>
+                            {row.prescribedTimeLabel}
+                          </p>
+                        ) : null}
                         <p className="text-gray-600 mt-1">
                           {row.recordedAt ? (
                             <>
