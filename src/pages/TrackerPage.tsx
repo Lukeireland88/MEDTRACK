@@ -25,6 +25,7 @@ import DateNav from '../components/DateNav';
 import TimeSlotPicker from '../components/TimeSlotPicker';
 import MedTable from '../components/MedTable';
 import ScheduledDoseProgressSummary from '../components/ScheduledDoseProgressSummary';
+import TrackerScrollArea from '../components/TrackerScrollArea';
 import {
   scheduledDoseKey,
   outstandingRecordingsBySession,
@@ -1138,7 +1139,7 @@ export default function TrackerPage() {
           </div>
         )}
 
-        <section className="mb-3 flex min-h-0 flex-1 flex-col overflow-hidden rounded-2xl surface-glass sm:mb-6">
+        <section className="mb-1 flex min-h-0 flex-1 flex-col overflow-hidden rounded-2xl surface-glass lg:mb-6">
           <div className="shrink-0">
             <TimeSlotPicker
               selectedTimeSlot={selectedTimeSlot}
@@ -1149,7 +1150,7 @@ export default function TrackerPage() {
               onToggleReorder={() => setReorderMode((v) => !v)}
             />
           </div>
-          <div className="app-tracker-scroll min-h-0 flex-1 overflow-y-auto overscroll-contain">
+          <TrackerScrollArea>
             <MedTable
               medications={medications}
               selectedDate={selectedDate}
@@ -1168,7 +1169,7 @@ export default function TrackerPage() {
               onAddMedication={handleAddMedication}
               sessionLabel={availableTimeSlots.length > 0 ? selectedTimeSlot : ''}
             />
-          </div>
+          </TrackerScrollArea>
         </section>
       </div>
 
