@@ -1031,8 +1031,8 @@ export default function TrackerPage() {
   return (
     <div className="app-page app-tracker-shell" style={pageBg.style}>
       <div className="app-tracker-column mx-auto flex h-full flex-col px-2 sm:px-4">
-        <header className="shrink-0 pb-3 pt-[max(0.75rem,env(safe-area-inset-top))] sm:pb-4 sm:pt-6">
-          <div className="mb-3 flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+        <header className="shrink-0 pb-2 pt-[max(0.5rem,env(safe-area-inset-top))] sm:pb-4 sm:pt-6">
+          <div className="mb-2 flex flex-col gap-3 sm:mb-3 lg:flex-row lg:items-center lg:justify-between">
             <div className="flex min-w-0 flex-1 items-center gap-3">
               <div
                 className="flex h-11 w-11 sm:h-12 sm:w-12 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-brand-500 via-brand-600 to-brand-800 text-white shadow-brand-sm"
@@ -1041,7 +1041,7 @@ export default function TrackerPage() {
                 <Pill className="h-6 w-6 sm:h-7 sm:w-7" strokeWidth={2} />
               </div>
               <div className="min-w-0">
-                <h1 className="app-page-title text-2xl sm:text-3xl font-bold leading-tight tracking-tight">
+                <h1 className="app-page-title text-xl sm:text-3xl font-bold leading-tight tracking-tight">
                   {toLocalDateKey(selectedDate) === toLocalDateKey(new Date())
                     ? "Today's medications"
                     : 'Medications'}
