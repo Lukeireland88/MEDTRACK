@@ -4,6 +4,7 @@ import { ClipboardList, Plus, NotebookPen, Pill, Settings } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import { DosingMode, MedicationDoseEvent, MedicationWithSlots, SlotDoseState, TimeSlot } from '../types';
 import {
+  formatTrackerHeading,
   getDefaultTimeSlot,
   toDateInputValue,
   toLocalDateKey,
@@ -1071,11 +1072,9 @@ export default function TrackerPage() {
               >
                 <Pill className="h-6 w-6 sm:h-7 sm:w-7" strokeWidth={2} />
               </div>
-              <div className="min-w-0">
-                <h1 className="app-page-title text-xl sm:text-3xl font-bold leading-tight tracking-tight">
-                  {toLocalDateKey(selectedDate) === toLocalDateKey(new Date())
-                    ? "Today's medications"
-                    : 'Medications'}
+              <div className="min-w-0 flex-1">
+                <h1 className="app-page-title truncate whitespace-nowrap text-[clamp(1.05rem,4.8vw,1.35rem)] font-bold leading-tight tracking-tight sm:text-3xl">
+                  {formatTrackerHeading(selectedDate)}
                 </h1>
               </div>
             </div>

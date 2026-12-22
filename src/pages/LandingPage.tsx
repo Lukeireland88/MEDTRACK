@@ -193,7 +193,7 @@ export default function LandingPage({ onSignIn, onCreateAccount }: LandingPagePr
                 <div className="rounded-2xl border border-slate-200 bg-slate-50 p-3 sm:p-4">
                   <div className="flex items-center justify-between gap-3 px-1 pb-4">
                     <h2 className="text-xl font-bold tracking-tight text-slate-950">
-                      Today's medications
+                      Today
                     </h2>
                     <div className="rounded-xl bg-brand-600 p-2 text-white shadow-brand-sm">
                       <Pill className="h-5 w-5" aria-hidden />

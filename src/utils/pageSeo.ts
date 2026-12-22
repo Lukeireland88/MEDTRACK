@@ -46,7 +46,7 @@ const PUBLIC_PAGES: Record<string, PageSeo> = {
 export function seoForPath(pathname: string, signedIn: boolean): PageSeo {
   if (pathname === '/' && signedIn) {
     return {
-      title: 'Today’s medications | My Meds Record',
+      title: 'Today | My Meds Record',
       description: HOME_DESCRIPTION,
       canonicalPath: '/',
       index: false,

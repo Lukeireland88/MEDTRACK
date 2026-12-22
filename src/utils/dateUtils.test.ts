@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { last7DaysRange } from './dateUtils';
+import { formatTrackerHeading, last7DaysRange } from './dateUtils';
 
 describe('last7DaysRange', () => {
   it('includes today and the previous six local calendar days', () => {
@@ -35,5 +35,22 @@ describe('last7DaysRange', () => {
     const range = last7DaysRange(now);
     expect(range.to).toBe('2026-01-01');
     expect(range.from).toBe('2025-12-26');
+  });
+});
+
+describe('formatTrackerHeading', () => {
+  const now = new Date(2026, 11, 22, 15, 0, 0);
+
+  it('uses Today for the current local date', () => {
+    expect(formatTrackerHeading(new Date(2026, 11, 22, 8, 0, 0), now)).toBe('Today');
+  });
+
+  it('uses a single-line weekday and date for any other day', () => {
+    expect(formatTrackerHeading(new Date(2026, 11, 23), now)).toBe('Wednesday 23 December');
+    expect(formatTrackerHeading(new Date(2026, 11, 23), now)).not.toMatch(/\n/);
+  });
+
+  it('includes the year when the selected day is in another year', () => {
+    expect(formatTrackerHeading(new Date(2025, 11, 23), now)).toBe('Tuesday 23 December 2025');
   });
 });

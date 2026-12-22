@@ -1,4 +1,4 @@
-import { toDateInputValue, fromDateInputValue, formatDateLine } from '../utils/dateUtils';
+import { toDateInputValue, fromDateInputValue } from '../utils/dateUtils';
 
 interface DateNavProps {
   selectedDate: Date;
@@ -6,8 +6,6 @@ interface DateNavProps {
 }
 
 export default function DateNav({ selectedDate, onDateChange }: DateNavProps) {
-  const { weekday, fullDate } = formatDateLine(selectedDate);
-
   const handlePrevDay = () => {
     const newDate = new Date(selectedDate);
     newDate.setDate(newDate.getDate() - 1);
@@ -63,9 +61,6 @@ export default function DateNav({ selectedDate, onDateChange }: DateNavProps) {
         >
           Today
         </button>
-      </div>
-      <div className="app-page-muted hidden text-xs font-medium tabular-nums sm:block sm:text-sm">
-        {weekday} · {fullDate}
       </div>
     </div>
   );

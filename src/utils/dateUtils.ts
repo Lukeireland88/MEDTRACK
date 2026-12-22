@@ -43,10 +43,13 @@ export function fromDateInputValue(value: string): Date {
   return new Date(y, (m || 1) - 1, d || 1);
 }
 
-export function formatDateLine(date: Date): { weekday: string; fullDate: string } {
-  const weekday = date.toLocaleDateString(undefined, { weekday: 'long' });
-  const fullDate = date.toLocaleDateString(undefined, { year: 'numeric', month: 'long', day: 'numeric' });
-  return { weekday, fullDate };
+/** Tracker heading: "Today", or a single-line day such as "Wednesday 23 December". */
+export function formatTrackerHeading(date: Date, now: Date = new Date()): string {
+  if (toLocalDateKey(date) === toLocalDateKey(now)) return 'Today';
+  const weekday = date.toLocaleDateString('en-GB', { weekday: 'long' });
+  const month = date.toLocaleDateString('en-GB', { month: 'long' });
+  const heading = `${weekday} ${date.getDate()} ${month}`;
+  return date.getFullYear() === now.getFullYear() ? heading : `${heading} ${date.getFullYear()}`;
 }
 
 export function getDefaultTimeSlot(): string {
