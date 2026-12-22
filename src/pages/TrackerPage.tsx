@@ -1113,15 +1113,6 @@ export default function TrackerPage() {
           <DateNav selectedDate={selectedDate} onDateChange={setSelectedDate} />
         </header>
 
-        <ScheduledDoseProgressSummary
-          progress={scheduledProgress}
-          dateLabel={selectedDate.toLocaleDateString(undefined, {
-            weekday: 'short',
-            month: 'short',
-            day: 'numeric',
-          })}
-        />
-
         {loadError && (
           <div
             className="mb-3 shrink-0 rounded-xl border border-rose-200 bg-rose-50 px-3 py-2.5 text-sm text-rose-900 flex flex-wrap items-center justify-between gap-2"
@@ -1138,7 +1129,7 @@ export default function TrackerPage() {
           </div>
         )}
 
-        <section className="mb-1 flex min-h-0 flex-1 flex-col overflow-hidden rounded-2xl surface-glass lg:mb-6">
+        <section className="mb-1 flex min-h-0 flex-1 flex-col overflow-hidden rounded-2xl surface-glass lg:mb-3">
           <div className="shrink-0">
             <TimeSlotPicker
               selectedTimeSlot={selectedTimeSlot}
@@ -1170,6 +1161,15 @@ export default function TrackerPage() {
             />
           </TrackerScrollArea>
         </section>
+
+        <ScheduledDoseProgressSummary
+          progress={scheduledProgress}
+          dateLabel={selectedDate.toLocaleDateString(undefined, {
+            weekday: 'short',
+            month: 'short',
+            day: 'numeric',
+          })}
+        />
       </div>
 
       <AddMedicationModal
