@@ -58,7 +58,7 @@ const featureCards = [
     icon: FileClock,
     title: 'Medication history tracker',
     description:
-      'Use the medication history tracker to look back over a chosen period, filter the history and export a CSV when you need a copy.',
+      'Use the medication history tracker to look back over a chosen period, filter the history and export a CSV or printable PDF when you need a copy.',
   },
   {
     icon: Palette,
@@ -442,7 +442,7 @@ export default function LandingPage({ onSignIn, onCreateAccount }: LandingPagePr
                 </dt>
                 <dd className="mt-2 text-base leading-7 text-slate-600">
                   Yes. The history view lets you look back over a chosen period, filter what you
-                  recorded, and export a CSV copy.
+                  recorded, and export a CSV or printable PDF copy.
                 </dd>
               </div>
               <div>

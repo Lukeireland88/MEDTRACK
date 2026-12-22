@@ -20,7 +20,7 @@ A calm, simple way to organise daily medications, record doses and keep a useful
 - **Restart ended meds**: Ended courses are shown in a collapsible section with a **Restart** action (clears `end_date`).
 - **Course history**: Track multiple start/end windows for repeat courses/rescue meds (stored separately from the active `start_date`/`end_date` used on the tracker).
 - **Per-medication history**: View dose events and check/uncheck logs for a single medication (`MedicationHistoryModal`).
-- **History report** (`/history`): Filter by date range and medication; combines slot-based logs, flexible-dose events, seizures, and notes. CSV export included.
+- **History report** (`/history`): Filter by date range and medication; combines slot-based logs, flexible-dose events, seizures, and notes. CSV export and a printable PDF report are included.
 - **Visual cues**: Grey out meds not due on the selected date; show remaining unchecked count; notices for configured special cases (e.g. Ferrous, Azithromycin).
 - **Deploy-friendly**: If `VITE_SUPABASE_*` is missing at build time, the app still loads and shows a banner instead of a blank screen.
 

@@ -8,6 +8,7 @@ export type UnrecordedDoseRow = {
   doseDate: string;
   medicationId: string;
   medicationName: string;
+  sessionName: string;
   kind: 'slot';
   detail: string;
 };
@@ -88,6 +89,7 @@ export function inferUnrecordedDoseRows(args: {
           doseDate: dateKey,
           medicationId: med.id,
           medicationName: med.name,
+          sessionName: slot.name,
           kind: 'slot',
           detail: `${slot.name} · Not recorded`,
         });

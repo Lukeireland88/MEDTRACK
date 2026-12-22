@@ -44,6 +44,7 @@ describe('inferUnrecordedDoseRows', () => {
     });
     expect(rows).toHaveLength(1);
     expect(rows[0]?.detail).toBe('Morning · Not recorded');
+    expect(rows[0]?.sessionName).toBe('Morning');
   });
 
   it('does not mark flexible as-needed medications as unrecorded when no dose was logged', () => {

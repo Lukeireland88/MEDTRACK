@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Link, useSearchParams } from 'react-router-dom';
-import { ArrowLeft, ChevronDown, ChevronRight, ClipboardList, Download, LogIn, Pencil } from 'lucide-react';
+import { ArrowLeft, ChevronDown, ChevronRight, ClipboardList, Download, LogIn, Pencil, Printer } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import { useAuth } from '../contexts/AuthContext';
 import { usePageBackgroundProps } from '../contexts/PreferencesContext';
@@ -17,6 +17,11 @@ import EditTimelineEventModal, { EditTimelineEventInitial } from '../components/
 import AuthModal from '../components/AuthModal';
 import HealthConsentScreen from '../components/HealthConsentScreen';
 import { useHealthConsent } from '../hooks/useHealthConsent';
+import {
+  buildHistoryPdfReportHtml,
+  openPrintableHistoryReport,
+  type HistoryPdfEventRow,
+} from '../utils/historyPdfReport';
 
 type HistoryEventVariant =
   | 'slot_taken'
@@ -37,6 +42,10 @@ type UnifiedRow = {
   kind: 'slot' | 'flexible' | 'symptom' | 'timeline';
   detail: string;
   variant: HistoryEventVariant;
+  sessionName: string | null;
+  notTakenReason: string | null;
+  recordedAt: string | null;
+  notes: string | null;
   timeline?: {
     id: string;
     occurredAt: string;
@@ -428,6 +437,10 @@ export default function HistoryReportPage() {
           kind: 'slot',
           detail: `${slotName} · ${actionLabel}${reasonSuffix}`,
           variant: log.action === 'checked' ? 'slot_taken' : 'slot_not_taken',
+          sessionName: slotName,
+          notTakenReason: log.action === 'unchecked' ? log.reason : null,
+          recordedAt: log.logged_at,
+          notes: null,
         });
       });
 
@@ -443,6 +456,10 @@ export default function HistoryReportPage() {
           kind: 'flexible',
           detail: 'Dose logged',
           variant: 'flexible_dose',
+          sessionName: 'Flexible',
+          notTakenReason: null,
+          recordedAt: d.taken_at,
+          notes: null,
         });
       });
 
@@ -463,6 +480,10 @@ export default function HistoryReportPage() {
           kind: 'symptom',
           detail: `Duration: ${durationLabel}${notes ? ` · ${notes}` : ''}`,
           variant: 'seizure',
+          sessionName: null,
+          notTakenReason: null,
+          recordedAt: s.occurred_at,
+          notes: notes ? `Duration: ${durationLabel} · ${notes}` : `Duration: ${durationLabel}`,
         });
       });
 
@@ -488,6 +509,10 @@ export default function HistoryReportPage() {
           kind: 'timeline',
           detail: parts.join(' · '),
           variant: 'timeline_event',
+          sessionName: null,
+          notTakenReason: null,
+          recordedAt: ev.occurred_at,
+          notes: parts.join(' · '),
           timeline: {
             id: String(ev.id),
             occurredAt: String(ev.occurred_at),
@@ -619,6 +644,10 @@ export default function HistoryReportPage() {
             kind: u.kind,
             detail: u.detail,
             variant: 'slot_unrecorded',
+            sessionName: u.sessionName,
+            notTakenReason: null,
+            recordedAt: null,
+            notes: 'No taken or not-taken entry was saved',
           });
         });
       }
@@ -700,13 +729,22 @@ export default function HistoryReportPage() {
     setDateTo(r.to);
   };
 
-  const medicationSummary = useMemo(() => {
-    if (medicationIds.length === 0) return 'All medications';
+  const selectedMedicationNames = useMemo(() => {
+    if (medicationIds.length === 0) return [];
     const byId = new Map(medications.map((m) => [m.id, m.name] as const));
-    const names = medicationIds.map((id) => byId.get(id) ?? 'Unknown');
-    if (names.length <= 2) return names.join(', ');
-    return `${names.slice(0, 2).join(', ')} +${names.length - 2} more`;
+    return medicationIds.map((id) => byId.get(id) ?? 'Unknown');
   }, [medicationIds, medications]);
+
+  const medicationSummary = useMemo(() => {
+    if (selectedMedicationNames.length === 0) return 'All medications';
+    if (selectedMedicationNames.length <= 2) return selectedMedicationNames.join(', ');
+    return `${selectedMedicationNames.slice(0, 2).join(', ')} +${selectedMedicationNames.length - 2} more`;
+  }, [selectedMedicationNames]);
+
+  const medicationFilterReportLabel = useMemo(() => {
+    if (selectedMedicationNames.length === 0) return 'All medications';
+    return selectedMedicationNames.join(', ');
+  }, [selectedMedicationNames]);
 
   const eventFilterSummary = useMemo(() => {
     switch (eventFilter) {
@@ -761,11 +799,16 @@ export default function HistoryReportPage() {
   const visibleTargetProgress = showTargetProgress ? targetProgress : [];
   const canExport = filteredRows.length > 0 || visibleTargetProgress.length > 0;
 
+  const periodBounds = () => {
+    const from = dateFrom <= dateTo ? dateFrom : dateTo;
+    const to = dateFrom <= dateTo ? dateTo : dateFrom;
+    return { from, to };
+  };
+
   const exportFilteredCsv = () => {
     if (!canExport) return;
 
-    const from = dateFrom <= dateTo ? dateFrom : dateTo;
-    const to = dateFrom <= dateTo ? dateTo : dateFrom;
+    const { from, to } = periodBounds();
     const filename = `medication-history_${from}_to_${to}.csv`;
 
     const header = [
@@ -789,9 +832,10 @@ export default function HistoryReportPage() {
             : row.kind === 'timeline'
               ? 'Note'
               : 'Time slot';
+      const recordedAt = row.recordedAt;
       return [
-        csvQuote(row.at),
-        csvQuote(formatWhen(row.at)),
+        csvQuote(recordedAt ?? ''),
+        csvQuote(recordedAt ? formatWhen(recordedAt) : ''),
         csvQuote(row.doseDate),
         csvQuote(formatDoseDay(row.doseDate)),
         csvQuote(row.medicationName),
@@ -816,6 +860,54 @@ export default function HistoryReportPage() {
 
     const csv = `\ufeff${[header.join(','), ...eventLines, ...progressLines].join('\r\n')}`;
     downloadTextFile(filename, csv, 'text/csv;charset=utf-8;');
+  };
+
+  const printFilteredPdf = () => {
+    if (!canExport) return;
+
+    const { from, to } = periodBounds();
+    const periodLabel =
+      from === to ? formatDoseDay(from) : `${formatDoseDay(from)} to ${formatDoseDay(to)}`;
+    const generatedAtLabel = new Date().toLocaleString(undefined, {
+      weekday: 'short',
+      day: 'numeric',
+      month: 'short',
+      year: 'numeric',
+      hour: 'numeric',
+      minute: '2-digit',
+      hour12: true,
+    });
+
+    const events: HistoryPdfEventRow[] = filteredRows.map((row) => ({
+      doseDayLabel: formatDoseDay(row.doseDate),
+      medicationName: row.medicationName,
+      sessionLabel: row.sessionName ?? '',
+      statusLabel: variantBadge(row.variant).label,
+      recordedAtLabel: row.recordedAt ? formatWhen(row.recordedAt) : 'No recording time',
+      notTakenReason: row.notTakenReason ?? '',
+      notes: row.notes ?? (row.kind === 'slot' || row.kind === 'flexible' ? '' : row.detail),
+      unrecorded: row.variant === 'slot_unrecorded',
+    }));
+
+    try {
+      const html = buildHistoryPdfReportHtml({
+        generatedAtLabel,
+        periodLabel,
+        medicationFilterLabel: medicationFilterReportLabel,
+        eventFilterLabel: eventFilterSummary,
+        iconUrl: `${window.location.origin}/icon-192.png`,
+        events,
+        targetProgress: visibleTargetProgress.map((row) => ({
+          doseDayLabel: formatDoseDay(row.doseDate),
+          medicationName: row.medicationName,
+          statusLabel: targetProgressBadge(row.status).label,
+          detail: row.detail,
+        })),
+      });
+      openPrintableHistoryReport(html);
+    } catch {
+      showError('Could not prepare the printable report. Try again.');
+    }
   };
 
   return (
@@ -1210,16 +1302,28 @@ export default function HistoryReportPage() {
                     </button>
                   </div>
                 </div>
-                <button
-                  type="button"
-                  onClick={exportFilteredCsv}
-                  disabled={!canExport}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs sm:text-sm font-semibold rounded-lg border border-gray-300 bg-white text-gray-800 hover:bg-gray-50 shrink-0 disabled:opacity-50 disabled:cursor-not-allowed"
-                  title="Download visible rows as CSV (for your records or to share with a clinician)"
-                >
-                  <Download className="w-4 h-4 shrink-0" aria-hidden />
-                  Export CSV
-                </button>
+                <div className="flex flex-wrap items-center gap-2 shrink-0">
+                  <button
+                    type="button"
+                    onClick={exportFilteredCsv}
+                    disabled={!canExport}
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs sm:text-sm font-semibold rounded-lg border border-gray-300 bg-white text-gray-800 hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed"
+                    title="Download visible rows as CSV"
+                  >
+                    <Download className="w-4 h-4 shrink-0" aria-hidden />
+                    Export CSV
+                  </button>
+                  <button
+                    type="button"
+                    onClick={printFilteredPdf}
+                    disabled={!canExport}
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs sm:text-sm font-semibold rounded-lg border border-gray-300 bg-white text-gray-800 hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed"
+                    title="Print a PDF report of the visible rows on this device"
+                  >
+                    <Printer className="w-4 h-4 shrink-0" aria-hidden />
+                    Print PDF
+                  </button>
+                </div>
               </div>
 
               {visibleTargetProgress.length > 0 && (
@@ -1355,7 +1459,9 @@ export default function HistoryReportPage() {
                           )}
                         </div>
                         <p className="font-semibold text-gray-900 break-words">{row.medicationName}</p>
-                        <p className="text-gray-600 mt-1">{formatWhen(row.at)}</p>
+                        <p className="text-gray-600 mt-1">
+                          {row.recordedAt ? formatWhen(row.recordedAt) : 'No recording time'}
+                        </p>
                         <p className="text-gray-700 mt-2">
                           <span className="text-gray-500">
                             {row.kind === 'flexible' ? 'Flexible dose' : 'Time slot'}
@@ -1392,7 +1498,9 @@ export default function HistoryReportPage() {
                           key={row.id}
                           className={`border-b border-gray-100 text-sm ${rowVariantTableClass(row.variant)}`}
                         >
-                          <td className="p-3 pl-4 align-top text-gray-900">{formatWhen(row.at)}</td>
+                          <td className="p-3 pl-4 align-top text-gray-900">
+                            {row.recordedAt ? formatWhen(row.recordedAt) : 'No recording time'}
+                          </td>
                           <td className="hidden xl:table-cell p-3 align-top text-gray-700 whitespace-nowrap">
                             {formatDoseDay(row.doseDate)}
                           </td>

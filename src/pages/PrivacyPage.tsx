@@ -208,7 +208,7 @@ export default function PrivacyPage() {
           </li>
           <li>
             <LegalLink to="/history">History</LegalLink> — export the rows you are viewing as a CSV
-            file
+            file, or print a PDF report on this device
           </li>
           <li>
             <LegalLink to="/settings">Withdraw consent</LegalLink> — stops further processing of
