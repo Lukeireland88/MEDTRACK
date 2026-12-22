@@ -159,7 +159,7 @@ export default function DateNav({ selectedDate, onDateChange }: DateNavProps) {
           <button
             type="button"
             onClick={handleToday}
-            className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-brand-50 px-0 text-[0.65rem] font-semibold leading-none text-brand-700 touch-manipulation transition-colors hover:bg-brand-100 active:translate-y-px focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600 sm:w-auto sm:px-3 sm:text-sm lg:h-9"
+            className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-brand-50 px-0 text-[0.65rem] font-semibold leading-none text-brand-700 touch-manipulation transition-colors hover:bg-brand-100 active:translate-y-px focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600 sm:w-auto sm:px-3 sm:text-sm lg:h-9"
             aria-label="Back to today"
           >
             <span className="sm:hidden">Today</span>
