@@ -75,6 +75,14 @@
     min-height: 0;
   }
 
+  .app-page-transition {
+    min-height: 0;
+  }
+
+  html.app-shell-active .app-page-transition {
+    height: 100%;
+  }
+
   .app-shell-page,
   .app-tracker-shell {
     height: 100%;
@@ -190,6 +198,49 @@ body.has-app-bottom-nav .app-toast {
   }
 }
 
+.app-page-transition-from-right {
+  animation: app-page-from-right 220ms ease-out;
+}
+
+.app-page-transition-from-left {
+  animation: app-page-from-left 220ms ease-out;
+}
+
+.app-page-transition-fade {
+  animation: app-page-fade 180ms ease-out;
+}
+
+@keyframes app-page-from-right {
+  from {
+    opacity: 0;
+    transform: translateX(1.15rem);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes app-page-from-left {
+  from {
+    opacity: 0;
+    transform: translateX(-1.15rem);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes app-page-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
 @keyframes tracker-dose-settle {
   0% {
     transform: scale(1);
@@ -243,7 +294,10 @@ body.has-app-bottom-nav .app-toast {
 @media (prefers-reduced-motion: reduce) {
   .tracker-dose-settling,
   .tracker-dose-leaving,
-  .tracker-dose-arrived {
+  .tracker-dose-arrived,
+  .app-page-transition-from-right,
+  .app-page-transition-from-left,
+  .app-page-transition-fade {
     animation: none;
     transition: none;
     transform: none;

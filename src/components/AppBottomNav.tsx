@@ -4,7 +4,7 @@ import { ClipboardList, NotebookPen, Pill, Plus, Settings } from 'lucide-react';
 import { historyHrefFromTracker } from '../utils/appNav';
 
 const tabClass = (active: boolean) =>
-  `flex min-h-[56px] flex-col items-center justify-center gap-0.5 rounded-2xl px-1 text-[0.7rem] font-semibold touch-manipulation ${
+    `flex min-h-[56px] flex-col items-center justify-center gap-0.5 rounded-2xl px-1 text-[0.7rem] font-semibold touch-manipulation transition-colors duration-200 ${
     active ? 'bg-brand-600 text-white shadow-brand-sm' : 'text-slate-600 hover:bg-white/80'
   }`;
 

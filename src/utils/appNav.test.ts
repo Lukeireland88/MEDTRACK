@@ -1,5 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
+  appShellTabIndex,
+  appShellTransitionDirection,
   historyHrefFromTracker,
   isAppShellPath,
   medicationEditPath,
@@ -56,5 +58,14 @@ describe('app nav helpers', () => {
 
   it('builds a medication edit path', () => {
     expect(medicationEditPath('med-1')).toBe('/medications/med-1/edit');
+  });
+
+  it('slides in the direction of the bottom tabs', () => {
+    expect(appShellTabIndex('/')).toBe(0);
+    expect(appShellTabIndex('/medications/abc/edit')).toBe(1);
+    expect(appShellTabIndex('/observe/note')).toBe(2);
+    expect(appShellTransitionDirection('/', '/settings')).toBe('from-right');
+    expect(appShellTransitionDirection('/settings', '/history')).toBe('from-left');
+    expect(appShellTransitionDirection('/observe', '/observe/seizure')).toBe('fade');
   });
 });

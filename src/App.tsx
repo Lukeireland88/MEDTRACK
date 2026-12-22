@@ -15,6 +15,7 @@ import AuthCallbackBanner from './components/AuthCallbackBanner';
 import EmailConfirmationScreen from './components/EmailConfirmationScreen';
 import PasswordRecoveryScreen from './components/PasswordRecoveryScreen';
 import AppBottomNav from './components/AppBottomNav';
+import AppPageTransition from './components/AppPageTransition';
 import { isAppShellPath } from './utils/appNav';
 import { usePageSeo } from './hooks/usePageSeo';
 
@@ -70,18 +71,20 @@ export default function App() {
         <AuthCallbackBanner notice={authCallbackNotice} onDismiss={dismissAuthCallbackNotice} />
       )}
       <div className={appShell ? 'app-root-main' : undefined}>
-        <Routes>
-          <Route path="/" element={<TrackerPage />} />
-          <Route path="/add" element={<MedicationFormPage />} />
-          <Route path="/medications/:medicationId/edit" element={<MedicationFormPage />} />
-          <Route path="/observe" element={<ObservePickerPage />} />
-          <Route path="/observe/seizure" element={<LogSeizurePage />} />
-          <Route path="/observe/note" element={<AddNotePage />} />
-          <Route path="/history" element={<HistoryReportPage />} />
-          <Route path="/settings" element={<SettingsPage />} />
-          <Route path="/privacy" element={<PrivacyPage />} />
-          <Route path="/terms" element={<TermsPage />} />
-        </Routes>
+        <AppPageTransition>
+          <Routes>
+            <Route path="/" element={<TrackerPage />} />
+            <Route path="/add" element={<MedicationFormPage />} />
+            <Route path="/medications/:medicationId/edit" element={<MedicationFormPage />} />
+            <Route path="/observe" element={<ObservePickerPage />} />
+            <Route path="/observe/seizure" element={<LogSeizurePage />} />
+            <Route path="/observe/note" element={<AddNotePage />} />
+            <Route path="/history" element={<HistoryReportPage />} />
+            <Route path="/settings" element={<SettingsPage />} />
+            <Route path="/privacy" element={<PrivacyPage />} />
+            <Route path="/terms" element={<TermsPage />} />
+          </Routes>
+        </AppPageTransition>
       </div>
       {user && isAppShellPath(location.pathname) && <AppBottomNav />}
     </div>
