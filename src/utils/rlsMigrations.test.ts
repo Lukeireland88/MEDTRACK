@@ -49,12 +49,35 @@ describe('RLS migrations (static)', () => {
   it('defines owner-scoped ALL policies with USING and WITH CHECK', () => {
     for (const table of USER_DATA_TABLES) {
       const policy = sql.match(
-        new RegExp(`CREATE POLICY "[^"]+"\\s+ON ${table} FOR ALL TO authenticated[\\s\\S]*?;`, 'i')
+        new RegExp(`CREATE POLICY "[^"]+"\\s+ON (?:public\\.)?${table} FOR ALL TO authenticated[\\s\\S]*?;`, 'i')
       );
       expect(policy, `missing authenticated ALL policy for ${table}`).toBeTruthy();
       expect(policy?.[0]).toMatch(/USING \(/);
       expect(policy?.[0]).toMatch(/WITH CHECK \(/);
       expect(policy?.[0]).toMatch(/auth\.uid\(\)/);
+    }
+  });
+
+  it('forces RLS on every user-data table', () => {
+    for (const table of USER_DATA_TABLES) {
+      const literal =
+        compact.includes(`ALTER TABLE ${table} FORCE ROW LEVEL SECURITY`) ||
+        compact.includes(`ALTER TABLE public.${table} FORCE ROW LEVEL SECURITY`);
+      const viaFormat = compact.includes('ALTER TABLE public.%I FORCE ROW LEVEL SECURITY');
+      expect(literal || viaFormat, `${table} must force RLS`).toBe(true);
+    }
+  });
+
+  it('evaluates auth.uid once per statement in the latest owner policies', () => {
+    for (const table of USER_DATA_TABLES) {
+      const policies = [
+        ...sql.matchAll(
+          new RegExp(`CREATE POLICY "[^"]+"\\s+ON (?:public\\.)?${table} FOR ALL TO authenticated[\\s\\S]*?;`, 'gi')
+        ),
+      ];
+      expect(policies.length, `missing authenticated ALL policy for ${table}`).toBeGreaterThan(0);
+      const latest = policies[policies.length - 1][0];
+      expect(latest).toMatch(/\(SELECT auth\.uid\(\)\)/);
     }
   });
 

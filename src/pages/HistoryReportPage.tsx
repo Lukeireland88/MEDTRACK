@@ -366,6 +366,14 @@ export default function HistoryReportPage() {
       setError(null);
       return;
     }
+    if (!isValidDateKey(dateFrom) || !isValidDateKey(dateTo)) {
+      setRows([]);
+      setTargetProgress([]);
+      setLoadedQueryKey(requestKey);
+      setLoading(false);
+      setError(null);
+      return;
+    }
     setLoading(true);
     setError(null);
     try {
