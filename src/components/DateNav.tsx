@@ -117,6 +117,18 @@ export default function DateNav({ selectedDate, onDateChange }: DateNavProps) {
           </span>
         </button>
 
+        {!isToday && (
+          <button
+            type="button"
+            onClick={handleToday}
+            className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-brand-50 px-0 text-[0.65rem] font-semibold leading-none text-brand-700 touch-manipulation transition-colors hover:bg-brand-100 active:translate-y-px focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600 sm:w-auto sm:px-3 sm:text-sm"
+            aria-label="Back to today"
+          >
+            <span className="sm:hidden">Today</span>
+            <span className="hidden sm:inline">Back to today</span>
+          </button>
+        )}
+
         <button
           type="button"
           onClick={handleNextDay}
@@ -206,17 +218,6 @@ export default function DateNav({ selectedDate, onDateChange }: DateNavProps) {
         </div>
       )}
 
-      {!isToday && (
-        <div className="mt-2 flex justify-center">
-          <button
-            type="button"
-            onClick={handleToday}
-            className="inline-flex min-h-11 items-center justify-center rounded-full border border-brand-200 bg-white px-4 text-sm font-semibold text-brand-700 shadow-brand-sm touch-manipulation transition-colors hover:bg-brand-50 active:translate-y-px focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600"
-          >
-            Back to today
-          </button>
-        </div>
-      )}
     </div>
   );
 }
