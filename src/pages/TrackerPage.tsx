@@ -1157,7 +1157,7 @@ export default function TrackerPage() {
           </div>
         )}
 
-        <section className="mb-1 flex min-h-0 flex-1 flex-col overflow-hidden rounded-2xl surface-glass lg:mb-2">
+        <section className="order-2 mb-1 flex min-h-0 flex-1 flex-col overflow-hidden rounded-2xl surface-glass lg:order-3 lg:mb-2">
           <div className="shrink-0">
             <TimeSlotPicker
               selectedTimeSlot={selectedTimeSlot}
@@ -1190,14 +1190,16 @@ export default function TrackerPage() {
           </TrackerScrollArea>
         </section>
 
-        <ScheduledDoseProgressSummary
-          progress={scheduledProgress}
-          dateLabel={selectedDate.toLocaleDateString(undefined, {
-            weekday: 'short',
-            month: 'short',
-            day: 'numeric',
-          })}
-        />
+        <div className="order-3 lg:order-2">
+          <ScheduledDoseProgressSummary
+            progress={scheduledProgress}
+            dateLabel={selectedDate.toLocaleDateString(undefined, {
+              weekday: 'short',
+              month: 'short',
+              day: 'numeric',
+            })}
+          />
+        </div>
       </div>
 
       <AddMedicationModal

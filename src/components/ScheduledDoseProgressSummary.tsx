@@ -35,7 +35,7 @@ export default function ScheduledDoseProgressSummary({
 
   return (
     <section
-      className="mt-1 mb-1 shrink-0 rounded-2xl surface-glass px-3 py-2 sm:mt-0 sm:mb-0 sm:px-4 sm:py-3 lg:mb-2 lg:px-3 lg:py-2"
+      className="mt-1 mb-1 shrink-0 rounded-2xl surface-glass px-3 py-2 sm:mt-0 sm:mb-0 sm:px-4 sm:py-3 lg:mb-2 lg:mt-0 lg:px-3 lg:py-2"
       aria-labelledby="scheduled-dose-progress-title"
     >
       <h2 id="scheduled-dose-progress-title" className="sr-only">
