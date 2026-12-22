@@ -39,6 +39,10 @@ import MarkNotTakenModal from '../components/MarkNotTakenModal';
 import LogSeizureModal from '../components/LogSeizureModal';
 import AddEventModal, { AddEventPayload } from '../components/AddEventModal';
 import AddLogPickerModal from '../components/AddLogPickerModal';
+import {
+  observationPresetForAction,
+  type ObservationFormPreset,
+} from '../utils/observationActions';
 import DoseLimitWarningModal from '../components/DoseLimitWarningModal';
 import LandingPage from './LandingPage';
 import HealthConsentScreen from '../components/HealthConsentScreen';
@@ -144,6 +148,7 @@ export default function TrackerPage() {
   const [addLogPickerOpen, setAddLogPickerOpen] = useState(false);
   const [logSeizureOpen, setLogSeizureOpen] = useState(false);
   const [addEventOpen, setAddEventOpen] = useState(false);
+  const [addEventPreset, setAddEventPreset] = useState<ObservationFormPreset | null>(null);
   const [doseLimitPrompt, setDoseLimitPrompt] = useState<{
     medId: string;
     medicationName: string;
@@ -1229,12 +1234,13 @@ export default function TrackerPage() {
       <AddLogPickerModal
         isOpen={addLogPickerOpen}
         onClose={() => setAddLogPickerOpen(false)}
-        onPickSeizure={() => {
+        onPick={(id) => {
           setAddLogPickerOpen(false);
-          setLogSeizureOpen(true);
-        }}
-        onPickNote={() => {
-          setAddLogPickerOpen(false);
+          if (id === 'seizure') {
+            setLogSeizureOpen(true);
+            return;
+          }
+          setAddEventPreset(observationPresetForAction(id));
           setAddEventOpen(true);
         }}
       />
@@ -1272,7 +1278,11 @@ export default function TrackerPage() {
       <AddEventModal
         isOpen={addEventOpen}
         selectedDate={selectedDate}
-        onClose={() => setAddEventOpen(false)}
+        initialPreset={addEventPreset}
+        onClose={() => {
+          setAddEventOpen(false);
+          setAddEventPreset(null);
+        }}
         onConfirm={handleAddEvent}
       />
     </div>

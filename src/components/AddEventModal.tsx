@@ -4,6 +4,7 @@ import { toDateInputValue } from '../utils/dateUtils';
 import Modal from './ui/Modal';
 import Button from './ui/Button';
 import { useToast } from '../contexts/ToastContext';
+import type { ObservationFormPreset } from '../utils/observationActions';
 
 /** Simple crying face — Lucide has no Cry icon in our version. */
 function CryingFace({ className, strokeWidth = 2, ...props }: LucideProps) {
@@ -54,6 +55,7 @@ interface AddEventModalProps {
   onClose: () => void;
   onConfirm: (payload: AddEventPayload) => void | Promise<void>;
   layout?: 'dialog' | 'page';
+  initialPreset?: ObservationFormPreset | null;
 }
 
 const EVENT_TYPES: { id: string; label: string }[] = [
@@ -128,6 +130,7 @@ export default function AddEventModal({
   onClose,
   onConfirm,
   layout = 'dialog',
+  initialPreset = null,
 }: AddEventModalProps) {
   const { showError } = useToast();
   const defaultDateTime = useMemo(() => {
@@ -137,9 +140,9 @@ export default function AddEventModal({
   }, [selectedDate]);
 
   const [occurredAtLocal, setOccurredAtLocal] = useState<string>(toDateTimeLocalValue(defaultDateTime));
-  const [eventType, setEventType] = useState<string>('note');
-  const [measurementType, setMeasurementType] = useState<string>('');
-  const [title, setTitle] = useState<string>('');
+  const [eventType, setEventType] = useState<string>(initialPreset?.eventType ?? 'note');
+  const [measurementType, setMeasurementType] = useState<string>(initialPreset?.measurementType ?? '');
+  const [title, setTitle] = useState<string>(initialPreset?.title ?? '');
   const [valueText, setValueText] = useState<string>('');
   const [notes, setNotes] = useState<string>('');
   const [saving, setSaving] = useState(false);
@@ -147,17 +150,17 @@ export default function AddEventModal({
   useEffect(() => {
     if (!isOpen) return;
     setOccurredAtLocal(toDateTimeLocalValue(defaultDateTime));
-    setEventType('note');
-    setMeasurementType('');
-    setTitle('');
+    setEventType(initialPreset?.eventType ?? 'note');
+    setMeasurementType(initialPreset?.measurementType ?? '');
+    setTitle(initialPreset?.title ?? '');
     setValueText('');
     setNotes('');
     setSaving(false);
-  }, [isOpen, defaultDateTime]);
+  }, [isOpen, defaultDateTime, initialPreset]);
 
   useEffect(() => {
     if (eventType !== 'measurement') {
-      setMeasurementType('');
+      setMeasurementType((current) => (current ? '' : current));
       return;
     }
     // Keep title in sync with measurement type (field is hidden for measurements).

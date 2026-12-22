@@ -3,6 +3,7 @@ import { NotebookPen } from 'lucide-react';
 import AddLogPickerModal from '../components/AddLogPickerModal';
 import AppFormPage from '../components/AppFormPage';
 import RequireSignedIn from '../components/RequireSignedIn';
+import { observationActionById } from '../utils/observationActions';
 
 export default function ObservePickerPage() {
   return (
@@ -18,7 +19,7 @@ function ObservePickerScreen() {
   return (
     <AppFormPage
       title="Observations"
-      description="Choose what you want to record."
+      description="What would you like to record?"
       backTo="/"
       backLabel="Back to today"
       icon={<NotebookPen className="h-6 w-6 sm:h-7 sm:w-7" strokeWidth={2} />}
@@ -28,8 +29,7 @@ function ObservePickerScreen() {
         isOpen
         layout="page"
         onClose={() => navigate('/')}
-        onPickSeizure={() => navigate('/observe/seizure')}
-        onPickNote={() => navigate('/observe/note')}
+        onPick={(id) => navigate(observationActionById(id).href)}
       />
     </AppFormPage>
   );
