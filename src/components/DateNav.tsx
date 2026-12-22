@@ -183,7 +183,7 @@ export default function DateNav({ selectedDate, onDateChange }: DateNavProps) {
           role="dialog"
           aria-modal="true"
           aria-label="Choose date"
-          className="absolute left-0 right-0 z-30 mt-2 rounded-2xl border border-brand-200/80 bg-white p-2 shadow-brand-sm sm:p-3"
+          className="absolute left-1/2 z-30 mt-2 w-[min(100%,22.5rem)] -translate-x-1/2 rounded-2xl border border-brand-200/80 bg-white p-2 shadow-brand-sm sm:p-3"
         >
           <div className="mb-2 flex items-center justify-between gap-2">
             <button
