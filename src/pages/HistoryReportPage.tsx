@@ -12,6 +12,7 @@ import {
   formatRecordingTime,
   formatScheduledDate,
   formatScheduledSession,
+  historyCardSupportingText,
   recordingTimeLabel,
 } from '../utils/historyDisplay';
 import { unloggedSessionHistoryVariant } from '../utils/sessionReporting';
@@ -1385,7 +1386,10 @@ export default function HistoryReportPage() {
                               </span>
                             </div>
                             <p className="font-semibold text-gray-900 break-words">{row.medicationName}</p>
-                            <p className="text-gray-600 mt-1">{formatDoseDay(row.doseDate)}</p>
+                            <p className="text-gray-600 mt-1">
+                              <span className="font-medium text-gray-500">Scheduled </span>
+                              {formatDoseDay(row.doseDate)}
+                            </p>
                             <p className="text-gray-700 mt-2">{row.detail}</p>
                           </div>
                         </li>
@@ -1456,6 +1460,7 @@ export default function HistoryReportPage() {
               <ul className="lg:hidden divide-y divide-gray-100">
                 {filteredRows.map((row) => {
                   const badge = variantBadge(row.variant);
+                  const supportingText = historyCardSupportingText(row);
                   return (
                     <li
                       key={row.id}
@@ -1495,23 +1500,23 @@ export default function HistoryReportPage() {
                           )}
                         </div>
                         <p className="font-semibold text-gray-900 break-words">{row.medicationName}</p>
-                        <p className="text-gray-600 mt-1">{scheduledLabel(row)}</p>
-                        <p className="text-gray-600 mt-1">{recordingTimeLabel(row.recordedAt)}</p>
-                        <p className="text-gray-700 mt-2">
-                          <span className="text-gray-500">
-                            {row.kind === 'flexible'
-                              ? 'Flexible dose'
-                              : row.kind === 'symptom'
-                                ? 'Symptom'
-                                : row.kind === 'timeline'
-                                  ? 'Note'
-                                  : 'Time slot'}
-                          </span>
-                          <span className="mx-1.5 text-gray-300" aria-hidden>
-                            ·
-                          </span>
-                          <span>{row.detail}</span>
+                        <p className="text-gray-600 mt-1">
+                          <span className="font-medium text-gray-500">Scheduled </span>
+                          {scheduledLabel(row)}
                         </p>
+                        <p className="text-gray-600 mt-1">
+                          {row.recordedAt ? (
+                            <>
+                              <span className="font-medium text-gray-500">Recorded </span>
+                              {formatRecordingTime(row.recordedAt)}
+                            </>
+                          ) : (
+                            'No recording time'
+                          )}
+                        </p>
+                        {supportingText && (
+                          <p className="text-gray-700 mt-2">{supportingText}</p>
+                        )}
                       </div>
                     </li>
                   );

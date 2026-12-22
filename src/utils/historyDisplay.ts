@@ -20,9 +20,9 @@ export function formatScheduledSession(
 }
 
 export function formatRecordingTime(iso: string): string {
-  return new Date(iso).toLocaleString(undefined, {
-    month: 'short',
+  return new Date(iso).toLocaleString('en-GB', {
     day: 'numeric',
+    month: 'long',
     year: 'numeric',
     hour: 'numeric',
     minute: '2-digit',
@@ -32,4 +32,22 @@ export function formatRecordingTime(iso: string): string {
 
 export function recordingTimeLabel(recordedAt: string | null | undefined): string {
   return recordedAt ? formatRecordingTime(recordedAt) : 'No recording time';
+}
+
+/** Extra card text that is not already shown by the status, date, or session. */
+export function historyCardSupportingText(args: {
+  kind: 'slot' | 'flexible' | 'symptom' | 'timeline';
+  variant: string;
+  notTakenReason: string | null;
+  notes: string | null;
+  detail: string;
+}): string | null {
+  if (args.variant === 'slot_not_taken' && args.notTakenReason) {
+    return `Reason: ${args.notTakenReason}`;
+  }
+  if (args.kind === 'symptom' || args.kind === 'timeline') {
+    const text = (args.notes || args.detail).trim();
+    return text || null;
+  }
+  return null;
 }
