@@ -52,6 +52,32 @@ export function formatTrackerHeading(date: Date, now: Date = new Date()): string
   return date.getFullYear() === now.getFullYear() ? heading : `${heading} ${date.getFullYear()}`;
 }
 
+/** Shift a local calendar date by whole days without UTC conversion. */
+export function addLocalDays(date: Date, days: number): Date {
+  const next = toLocalDateOnly(date);
+  next.setDate(next.getDate() + days);
+  return next;
+}
+
+/** Date selector heading: Today, Yesterday, Tomorrow, or the full weekday name. */
+export function formatDateNavHeading(date: Date, now: Date = new Date()): string {
+  const selectedKey = toLocalDateKey(date);
+  if (selectedKey === toLocalDateKey(now)) return 'Today';
+  if (selectedKey === toLocalDateKey(addLocalDays(now, -1))) return 'Yesterday';
+  if (selectedKey === toLocalDateKey(addLocalDays(now, 1))) return 'Tomorrow';
+  return date.toLocaleDateString('en-GB', { weekday: 'long' });
+}
+
+/** Date selector subtitle, e.g. "Tue, 22 December 2026". */
+export function formatDateNavDateLine(date: Date): string {
+  return date.toLocaleDateString('en-GB', {
+    weekday: 'short',
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
+  });
+}
+
 export function getDefaultTimeSlot(): string {
   const hour = new Date().getHours();
   if (hour < 12) return 'Morning';

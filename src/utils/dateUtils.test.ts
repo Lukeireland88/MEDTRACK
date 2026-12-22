@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { formatTrackerHeading, last7DaysRange } from './dateUtils';
+import {
+  addLocalDays,
+  formatDateNavDateLine,
+  formatDateNavHeading,
+  formatTrackerHeading,
+  last7DaysRange,
+  toLocalDateKey,
+} from './dateUtils';
 
 describe('last7DaysRange', () => {
   it('includes today and the previous six local calendar days', () => {
@@ -52,5 +59,39 @@ describe('formatTrackerHeading', () => {
 
   it('includes the year when the selected day is in another year', () => {
     expect(formatTrackerHeading(new Date(2025, 11, 23), now)).toBe('Tuesday 23 December 2025');
+  });
+});
+
+describe('addLocalDays', () => {
+  it('moves by local calendar days rather than UTC timestamps', () => {
+    const start = new Date(2026, 11, 22, 23, 30, 0);
+    expect(toLocalDateKey(addLocalDays(start, 1))).toBe('2026-12-23');
+    expect(toLocalDateKey(addLocalDays(start, -1))).toBe('2026-12-21');
+  });
+
+  it('crosses month and DST boundaries as local dates', () => {
+    expect(toLocalDateKey(addLocalDays(new Date(2026, 2, 29), 1))).toBe('2026-03-30');
+    expect(toLocalDateKey(addLocalDays(new Date(2026, 0, 1), -1))).toBe('2025-12-31');
+  });
+});
+
+describe('formatDateNavHeading', () => {
+  const now = new Date(2026, 11, 22, 15, 0, 0);
+
+  it('uses Today, Yesterday and Tomorrow for nearby local dates', () => {
+    expect(formatDateNavHeading(new Date(2026, 11, 22, 8, 0, 0), now)).toBe('Today');
+    expect(formatDateNavHeading(new Date(2026, 11, 21), now)).toBe('Yesterday');
+    expect(formatDateNavHeading(new Date(2026, 11, 23), now)).toBe('Tomorrow');
+  });
+
+  it('uses the full weekday name for other dates', () => {
+    expect(formatDateNavHeading(new Date(2026, 11, 24), now)).toBe('Thursday');
+    expect(formatDateNavHeading(new Date(2026, 11, 20), now)).toBe('Sunday');
+  });
+});
+
+describe('formatDateNavDateLine', () => {
+  it('formats a compact weekday and full local date', () => {
+    expect(formatDateNavDateLine(new Date(2026, 11, 22))).toBe('Tue, 22 December 2026');
   });
 });
