@@ -1,4 +1,9 @@
 User-agent: *
 Allow: /
+Disallow: /history
+Disallow: /settings
+Disallow: /add
+Disallow: /observe
+Disallow: /medications
 
 Sitemap: https://mymedsrecord.co.uk/sitemap.xml

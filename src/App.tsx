@@ -16,6 +16,7 @@ import EmailConfirmationScreen from './components/EmailConfirmationScreen';
 import PasswordRecoveryScreen from './components/PasswordRecoveryScreen';
 import AppBottomNav from './components/AppBottomNav';
 import { isAppShellPath } from './utils/appNav';
+import { usePageSeo } from './hooks/usePageSeo';
 
 export default function App() {
   const location = useLocation();
@@ -27,6 +28,7 @@ export default function App() {
     dismissAuthCallbackNotice,
     dismissEmailConfirmation,
   } = useAuth();
+  usePageSeo();
 
   const appShell =
     !emailConfirmation &&

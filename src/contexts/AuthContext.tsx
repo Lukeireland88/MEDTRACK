@@ -29,7 +29,8 @@ interface AuthContextType {
   signIn: (email: string, password: string) => Promise<{ error: any }>;
   signUp: (
     email: string,
-    password: string
+    password: string,
+    consent?: { healthConsentAt: string; healthConsentVersion: string }
   ) => Promise<{ error: any; session: Session | null; user: User | null }>;
   resetPassword: (email: string) => Promise<{ error: any }>;
   updatePassword: (password: string) => Promise<{ error: any }>;
@@ -113,12 +114,24 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     return { error };
   };
 
-  const signUp = async (email: string, password: string) => {
+  const signUp = async (
+    email: string,
+    password: string,
+    consent?: { healthConsentAt: string; healthConsentVersion: string }
+  ) => {
     const redirectTo = authRedirectTo();
     const { data, error } = await supabase.auth.signUp({
       email,
       password,
-      options: redirectTo ? { emailRedirectTo: redirectTo } : undefined,
+      options: {
+        ...(redirectTo ? { emailRedirectTo: redirectTo } : {}),
+        data: consent
+          ? {
+              health_consent_at: consent.healthConsentAt,
+              health_consent_version: consent.healthConsentVersion,
+            }
+          : undefined,
+      },
     });
     return { error, session: data.session ?? null, user: data.user ?? null };
   };

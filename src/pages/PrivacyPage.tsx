@@ -5,7 +5,7 @@ export default function PrivacyPage() {
     <LegalPageShell
       kicker="Privacy"
       title="Privacy Policy"
-      updated="Last updated 31 October 2026"
+      updated="Last updated 22 December 2026"
     >
       <p>
         This policy explains what My Meds Record collects, why we use it, who we share it with, and
@@ -87,14 +87,21 @@ export default function PrivacyPage() {
         <p>
           Medication records, dose history, seizure logs, measurements, visits and notes can reveal
           information about your health. That is special category data. We process it only with your
-          explicit consent (Article 6(1)(a) and Article 9(2)(a)). You give that consent when you
-          create an account, after being told that we will process the health information you choose
-          to enter, and when you add a record. We only store health information you add.
+          explicit consent (Article 6(1)(a) and Article 9(2)(a)). You give that consent by ticking
+          an unticked checkbox when you create an account, or later if you are asked to confirm it
+          after signing in. The checkbox explains that we will process the health information you
+          choose to enter so the app can keep your personal medication and health record. We only
+          store health information you add. The time of consent and the Privacy Policy version are
+          saved with your account.
         </p>
         <p>
-          You can withdraw that consent at any time by deleting the record, or by deleting your
-          account from <LegalLink to="/settings">Settings</LegalLink>. We will then remove it from
-          the live service. We cannot keep the record without your consent.
+          You can withdraw that consent at any time from{' '}
+          <LegalLink to="/settings">Settings</LegalLink>. Withdrawal stops further processing of
+          health information for the account and deletes the medication records, dose history,
+          notes, measurements and observations already stored. You can download a copy first. You
+          can also delete an individual record, or delete your account. We cannot keep health
+          records without your consent. You can give consent again later if you want to use the
+          record-keeping features.
         </p>
         <p>
           We use limited technical information, such as sign-in times and IP addresses recorded by
@@ -204,6 +211,10 @@ export default function PrivacyPage() {
             file
           </li>
           <li>
+            <LegalLink to="/settings">Withdraw consent</LegalLink> — stops further processing of
+            health information and deletes the health records already stored
+          </li>
+          <li>
             <LegalLink to="/settings">Delete account</LegalLink> — permanently removes your login and
             the records stored with it
           </li>
@@ -263,8 +274,8 @@ export default function PrivacyPage() {
       <LegalSection title="Changes to this policy">
         <p>
           We may update this policy as the service changes. The date at the top of this page will
-          change when we do. Please check it from time to time. The current version is also linked
-          from the sign-up screen and from{' '}
+          change when we do. Please check it from time to time.           The current version is also linked
+          from the sign-up screen, where you can open it before creating an account, and from{' '}
           <LegalLink to="/terms">Terms of Use</LegalLink>.
         </p>
       </LegalSection>

@@ -5,13 +5,14 @@ export default function TermsPage() {
     <LegalPageShell
       kicker="Terms"
       title="Terms of Use"
-      updated="Last updated 31 October 2026"
+      updated="Last updated 22 December 2026"
     >
       <p>
         These terms cover your use of My Meds Record at{' '}
         <LegalLink to="https://mymedsrecord.co.uk/">mymedsrecord.co.uk</LegalLink>. By creating an
         account or continuing to use the app, you agree to them. Please also read the{' '}
         <LegalLink to="/privacy">Privacy Policy</LegalLink>, which explains how records are stored.
+        Both documents are linked from the sign-up screen.
       </p>
 
       <LegalSection title="A free personal project">

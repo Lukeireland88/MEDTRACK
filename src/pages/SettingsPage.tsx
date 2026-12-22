@@ -7,8 +7,11 @@ import AllMedicationsModal from '../components/AllMedicationsModal';
 import AuthModal from '../components/AuthModal';
 import DeleteAccountModal from '../components/DeleteAccountModal';
 import { useAuth } from '../contexts/AuthContext';
+import { useConfirm } from '../contexts/ConfirmContext';
 import { useToast } from '../contexts/ToastContext';
 import { downloadAccountDataExport } from '../utils/exportAccountData';
+import { withdrawHealthConsent } from '../utils/healthConsent';
+import { useHealthConsent } from '../hooks/useHealthConsent';
 import {
   DEFAULT_BACKGROUND_COLOR,
   usePageBackgroundProps,
@@ -29,7 +32,10 @@ type AuthModalMode = 'signin' | 'updatePassword';
 
 export default function SettingsPage() {
   const { user, deleteAccount, signOut } = useAuth();
+  const { confirm } = useConfirm();
   const { showToast, showError } = useToast();
+  const consent = useHealthConsent();
+  const [withdrawing, setWithdrawing] = useState(false);
   const { handedness, setHandedness, backgroundColor, setBackgroundColor, resetBackgroundColor } =
     usePreferences();
   const pageBg = usePageBackgroundProps();
@@ -66,6 +72,33 @@ export default function SettingsPage() {
       showError(err instanceof Error ? err.message : 'Could not export your data.');
     } finally {
       setExporting(false);
+    }
+  };
+
+  const handleWithdrawConsent = async () => {
+    if (!user) {
+      openSignIn();
+      return;
+    }
+    const ok = await confirm({
+      title: 'Withdraw health information consent',
+      message:
+        'This stops My Meds Record storing new health information for this account and deletes the medication records, dose history, notes, measurements and observations already saved. Your login stays in place. Download a copy first if you want to keep one. This cannot be undone.',
+      confirmLabel: 'Withdraw consent',
+      tone: 'danger',
+    });
+    if (!ok) return;
+    setWithdrawing(true);
+    try {
+      await withdrawHealthConsent(user.id);
+      setAllMedsOpen(false);
+      setEndedCoursesOpen(false);
+      await consent.refresh();
+      showToast('Health information consent withdrawn. Saved health records were deleted.', 'success');
+    } catch (err) {
+      showError(err instanceof Error ? err.message : 'Could not withdraw consent.');
+    } finally {
+      setWithdrawing(false);
     }
   };
 
@@ -302,7 +335,14 @@ export default function SettingsPage() {
           <li>
             <button
               type="button"
-              onClick={() => (user ? setAllMedsOpen(true) : openSignIn())}
+              onClick={() => {
+                if (!user) {
+                  openSignIn();
+                  return;
+                }
+                if (!consent.hasConsent) return;
+                setAllMedsOpen(true);
+              }}
               className="flex w-full items-start gap-4 rounded-2xl surface-glass-interactive p-4 text-left"
             >
               <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-slate-100 text-slate-700">
@@ -314,7 +354,11 @@ export default function SettingsPage() {
                   Browse and edit your full medication list.
                 </p>
                 <span className="mt-2 inline-block text-sm font-semibold text-brand-700">
-                  {user ? 'Browse / edit →' : 'Sign in to browse →'}
+                  {!user
+                    ? 'Sign in to browse →'
+                    : consent.hasConsent
+                      ? 'Browse / edit →'
+                      : 'Confirm health information consent first'}
                 </span>
               </div>
             </button>
@@ -323,7 +367,10 @@ export default function SettingsPage() {
             <li>
               <button
                 type="button"
-                onClick={() => setEndedCoursesOpen(true)}
+                onClick={() => {
+                  if (!consent.hasConsent) return;
+                  setEndedCoursesOpen(true);
+                }}
                 className="flex w-full items-start gap-4 rounded-2xl surface-glass-interactive p-4 text-left"
               >
                 <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-slate-100 text-slate-700">
@@ -335,7 +382,7 @@ export default function SettingsPage() {
                     Restart rescue meds or past antibiotic courses, or edit medications that are past their end date.
                   </p>
                   <span className="mt-2 inline-block text-sm font-semibold text-brand-700">
-                    Open ended courses →
+                    {consent.hasConsent ? 'Open ended courses →' : 'Confirm health information consent first'}
                   </span>
                 </div>
               </button>
@@ -360,9 +407,16 @@ export default function SettingsPage() {
                 <div className="min-w-0 flex-1">
                   <div className="font-semibold text-slate-900">Your data</div>
                   <p className="mt-0.5 text-sm text-slate-600">
-                    Download a copy of your records, read how they are stored, or permanently delete
-                    your account.
+                    Download a copy of your records, read how they are stored, withdraw health
+                    information consent, or permanently delete your account.
                   </p>
+                  {user && (
+                    <p className="mt-2 text-sm text-slate-600">
+                      {consent.hasConsent
+                        ? 'Health information consent is currently given for this account.'
+                        : 'Health information consent is not currently given for this account.'}
+                    </p>
+                  )}
                   <div className="mt-3 flex flex-col gap-2 sm:flex-row sm:flex-wrap">
                     <button
                       type="button"
@@ -385,6 +439,16 @@ export default function SettingsPage() {
                     >
                       Terms
                     </Link>
+                    {user && consent.hasConsent && (
+                      <button
+                        type="button"
+                        onClick={() => void handleWithdrawConsent()}
+                        disabled={withdrawing}
+                        className="inline-flex items-center justify-center gap-2 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-sm font-semibold text-amber-900 hover:bg-amber-100 disabled:opacity-50"
+                      >
+                        {withdrawing ? 'Withdrawing…' : 'Withdraw consent'}
+                      </button>
+                    )}
                     {user && (
                       <button
                         type="button"
@@ -436,9 +500,12 @@ export default function SettingsPage() {
           /* Tracker reloads slot list on next visit; optional: could broadcast a custom event */
         }}
       />
-      <EndedCoursesModal isOpen={endedCoursesOpen} onClose={() => setEndedCoursesOpen(false)} />
+      <EndedCoursesModal
+        isOpen={endedCoursesOpen && consent.hasConsent}
+        onClose={() => setEndedCoursesOpen(false)}
+      />
       <AllMedicationsModal
-        isOpen={allMedsOpen}
+        isOpen={allMedsOpen && consent.hasConsent}
         onClose={() => setAllMedsOpen(false)}
         signedIn={Boolean(user)}
         onRequireSignIn={openSignIn}

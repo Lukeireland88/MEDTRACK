@@ -15,6 +15,8 @@ import {
 } from '../utils/flexibleTargetProgress';
 import EditTimelineEventModal, { EditTimelineEventInitial } from '../components/EditTimelineEventModal';
 import AuthModal from '../components/AuthModal';
+import HealthConsentScreen from '../components/HealthConsentScreen';
+import { useHealthConsent } from '../hooks/useHealthConsent';
 
 type HistoryEventVariant =
   | 'slot_taken'
@@ -215,6 +217,7 @@ function isValidDateKey(v: string | null): v is string {
 
 export default function HistoryReportPage() {
   const { user, loading: authLoading } = useAuth();
+  const consent = useHealthConsent();
   const pageBg = usePageBackgroundProps();
   const { showError } = useToast();
   const [searchParams] = useSearchParams();
@@ -277,7 +280,7 @@ export default function HistoryReportPage() {
   };
 
   useEffect(() => {
-    if (!user) {
+    if (!user || !consent.hasConsent) {
       setMedications([]);
       return;
     }
@@ -289,7 +292,7 @@ export default function HistoryReportPage() {
         .order('name');
       if (!e && data) setMedications(data);
     })();
-  }, [user]);
+  }, [user, consent.hasConsent]);
 
   useLayoutEffect(() => {
     if (!medPickerOpen) {
@@ -327,7 +330,7 @@ export default function HistoryReportPage() {
   const loadReport = useCallback(async () => {
     const requestId = ++loadRequestIdRef.current;
     const requestKey = queryKey;
-    if (!user) {
+    if (!user || !consent.hasConsent) {
       setRows([]);
       setTargetProgress([]);
       setLoadedQueryKey(null);
@@ -641,7 +644,7 @@ export default function HistoryReportPage() {
     } finally {
       if (requestId === loadRequestIdRef.current) setLoading(false);
     }
-  }, [user, dateFrom, dateTo, medicationIds, queryKey]);
+  }, [user, consent.hasConsent, dateFrom, dateTo, medicationIds, queryKey]);
 
   const saveEditedNote = useCallback(
     async (payload: {
@@ -871,6 +874,15 @@ export default function HistoryReportPage() {
               Sign in
             </button>
           </div>
+        ) : !consent.ready ? (
+          <div className="rounded-2xl surface-glass p-8 text-center text-sm text-slate-500">
+            Loading…
+          </div>
+        ) : !consent.hasConsent ? (
+          <HealthConsentScreen
+            onConsented={() => void consent.refresh()}
+            loadError={consent.error}
+          />
         ) : (
           <>
         <div className="mb-4 overflow-hidden rounded-2xl surface-glass">

@@ -15,6 +15,7 @@ const USER_DATA_TABLES = [
   'medication_course_periods',
   'medication_pause_periods',
   'user_settings',
+  'health_data_consent',
 ] as const;
 
 const migrationsDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../supabase/migrations');

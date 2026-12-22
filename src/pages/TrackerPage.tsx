@@ -39,6 +39,8 @@ import AddEventModal, { AddEventPayload } from '../components/AddEventModal';
 import AddLogPickerModal from '../components/AddLogPickerModal';
 import DoseLimitWarningModal from '../components/DoseLimitWarningModal';
 import LandingPage from './LandingPage';
+import HealthConsentScreen from '../components/HealthConsentScreen';
+import { useHealthConsent } from '../hooks/useHealthConsent';
 import {
   describeDoseLimitViolations,
   evaluateDoseLimits,
@@ -53,6 +55,7 @@ export default function TrackerPage() {
   const location = useLocation();
   const navigate = useNavigate();
   const { user, loading: authLoading } = useAuth();
+  const consent = useHealthConsent();
   const pageBg = usePageBackgroundProps();
   const { showError } = useToast();
   const { confirm } = useConfirm();
@@ -182,10 +185,20 @@ export default function TrackerPage() {
       setLoading(false);
       return;
     }
+    if (!consent.ready || !consent.hasConsent) {
+      setMedications([]);
+      setDayMedications([]);
+      setDaySlotDoses({});
+      setFlexibleDoseEvents({});
+      setAvailableTimeSlots([]);
+      setDoseStatusReady(false);
+      setLoading(false);
+      return;
+    }
     setDoseStatusReady(false);
     loadMedications();
     loadTakenStatus();
-  }, [user, selectedTimeSlot, selectedDate, slotDefinitions]);
+  }, [user, consent.ready, consent.hasConsent, selectedTimeSlot, selectedDate, slotDefinitions]);
 
   const loadTakenStatus = async () => {
     const epochAtStart = doseStatusEpoch.current;
@@ -960,7 +973,7 @@ export default function TrackerPage() {
       openAddMedication?: boolean;
       openObserve?: boolean;
     } | null;
-    if (!user || authLoading || !state) return;
+    if (!user || authLoading || !consent.ready || !consent.hasConsent || !state) return;
 
     if (state.openAddMedication) {
       navigate('.', { replace: true, state: {} });
@@ -996,7 +1009,7 @@ export default function TrackerPage() {
       cancelled = true;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- intentional one-shot from navigation state
-  }, [location.state, user, authLoading, slotDefinitions]);
+  }, [location.state, user, authLoading, consent.ready, consent.hasConsent, slotDefinitions]);
 
   if (authLoading || (user && loading)) {
     return (
@@ -1025,6 +1038,23 @@ export default function TrackerPage() {
           initialMode={authModalMode}
         />
       </>
+    );
+  }
+
+  if (!consent.ready) {
+    return (
+      <div className={`${pageBg.className} app-page flex items-center justify-center`} style={pageBg.style}>
+        <div className="text-slate-500 text-sm font-medium animate-pulse">Loading…</div>
+      </div>
+    );
+  }
+
+  if (!consent.hasConsent) {
+    return (
+      <HealthConsentScreen
+        onConsented={() => void consent.refresh()}
+        loadError={consent.error}
+      />
     );
   }
 

@@ -38,9 +38,9 @@ const freePoints = [
 const featureCards = [
   {
     icon: CalendarDays,
-    title: 'Medication scheduling',
+    title: 'Daily medication log',
     description:
-      'Set daily times, selected days or repeating courses, then see what is due in each session.',
+      'Set daily times, selected days or repeating courses, then record each dose in a clear daily medication log.',
   },
   {
     icon: Clock3,
@@ -50,15 +50,15 @@ const featureCards = [
   },
   {
     icon: HeartPulse,
-    title: 'Health observations and measurements',
+    title: 'Personal health diary',
     description:
-      'Keep notes, measurements and observations alongside your medication record.',
+      'Keep notes, measurements and observations in a personal health diary alongside your medication record.',
   },
   {
     icon: FileClock,
-    title: 'Historical reporting',
+    title: 'Medication history tracker',
     description:
-      'Look back over a chosen period, filter the history and export a CSV when you need a copy.',
+      'Use the medication history tracker to look back over a chosen period, filter the history and export a CSV when you need a copy.',
   },
   {
     icon: Palette,
@@ -151,11 +151,12 @@ export default function LandingPage({ onSignIn, onCreateAccount }: LandingPagePr
                 Completely free to use
               </div>
               <h1 className="text-4xl font-bold leading-[1.08] tracking-tight text-slate-950 sm:text-5xl lg:text-6xl">
-                A calmer way to organise and record your medication.
+                Free medication tracker UK
               </h1>
               <p className="mt-6 max-w-xl text-lg leading-8 text-slate-600 sm:text-xl">
-                Organise your daily medication, record each dose and keep a useful history—all in
-                one clear, straightforward place. No subscriptions and no advertising.
+                My Meds Record is a medication record app for keeping a daily medication log,
+                reviewing a medication history tracker, and writing a personal health diary. No
+                subscriptions and no advertising.
               </p>
 
               <div className="mt-8 flex flex-col gap-3 sm:flex-row">
@@ -232,11 +233,11 @@ export default function LandingPage({ onSignIn, onCreateAccount }: LandingPagePr
                 Clear by design
               </p>
               <h2 className="mt-3 text-3xl font-bold tracking-tight text-slate-950 sm:text-4xl">
-                Everything you need, without the clutter
+                A medication record app without the clutter
               </h2>
               <p className="mt-4 text-lg leading-8 text-slate-600">
-                My Meds Record is free to use, with no subscriptions and no advertising. It is built
-                for everyday recording and for looking back later.
+                This free medication tracker is built for everyday recording and for looking back
+                later. There are no subscriptions and no advertising.
               </p>
             </div>
 
@@ -264,11 +265,12 @@ export default function LandingPage({ onSignIn, onCreateAccount }: LandingPagePr
                 More than a tick list
               </p>
               <h2 className="mt-3 text-3xl font-bold tracking-tight text-slate-950 sm:text-4xl">
-                Keep the useful details together
+                Keep the daily log and health diary together
               </h2>
               <p className="mt-5 text-lg leading-8 text-slate-600">
-                Add notes and observations alongside your medication activity, then use the history
-                view when you want to look back over a particular period.
+                Add notes and observations to your personal health diary alongside the daily
+                medication log, then use the medication history tracker when you want to look back
+                over a particular period.
               </p>
 
               <ul className="mt-7 space-y-4 text-slate-700">
@@ -286,7 +288,7 @@ export default function LandingPage({ onSignIn, onCreateAccount }: LandingPagePr
                 </span>
                 <div className="min-w-0 flex-1">
                   <p className="text-xs font-semibold uppercase tracking-wider text-brand-700">History</p>
-                  <h3 className="font-bold text-slate-950">History report</h3>
+                  <h3 className="font-bold text-slate-950">Medication history tracker</h3>
                 </div>
               </div>
 
@@ -324,8 +326,8 @@ export default function LandingPage({ onSignIn, onCreateAccount }: LandingPagePr
             <p className="mt-5 text-lg leading-8 text-slate-600">
               My Meds Record was created from real-life experience of managing medication and health
               records: remembering what is due, noting what was taken, and keeping observations and
-              measurements in one place. It is a personal project, offered so that record-keeping can
-              stay calm, clear and easy to look back on.
+              measurements in one place. It is a personal project, offered in the UK so that
+              record-keeping can stay calm, clear and easy to look back on.
             </p>
           </div>
         </section>
@@ -407,14 +409,64 @@ export default function LandingPage({ onSignIn, onCreateAccount }: LandingPagePr
           </div>
         </section>
 
+        <section className="border-t border-slate-200 bg-white py-20 sm:py-24">
+          <div className="mx-auto max-w-3xl px-4 sm:px-6 lg:px-8">
+            <p className="text-sm font-bold uppercase tracking-[0.16em] text-brand-700">
+              Common questions
+            </p>
+            <h2 className="mt-3 text-3xl font-bold tracking-tight text-slate-950 sm:text-4xl">
+              Using My Meds Record
+            </h2>
+            <dl className="mt-8 space-y-6">
+              <div>
+                <dt className="text-lg font-bold text-slate-950">
+                  Is this a free medication tracker for the UK?
+                </dt>
+                <dd className="mt-2 text-base leading-7 text-slate-600">
+                  Yes. My Meds Record is free to use in the United Kingdom, with no subscription and
+                  no advertising.
+                </dd>
+              </div>
+              <div>
+                <dt className="text-lg font-bold text-slate-950">
+                  Can I keep a daily medication log?
+                </dt>
+                <dd className="mt-2 text-base leading-7 text-slate-600">
+                  Yes. You can organise medications into daily sessions, record taken and not-taken
+                  doses, and log flexible or as-needed doses with a timestamp.
+                </dd>
+              </div>
+              <div>
+                <dt className="text-lg font-bold text-slate-950">
+                  Does it include a medication history tracker?
+                </dt>
+                <dd className="mt-2 text-base leading-7 text-slate-600">
+                  Yes. The history view lets you look back over a chosen period, filter what you
+                  recorded, and export a CSV copy.
+                </dd>
+              </div>
+              <div>
+                <dt className="text-lg font-bold text-slate-950">
+                  Can I use it as a personal health diary?
+                </dt>
+                <dd className="mt-2 text-base leading-7 text-slate-600">
+                  Yes. Alongside the medication record you can keep notes, visits, measurements and
+                  observations that you choose to enter. It is a personal record-keeping tool, not
+                  medical advice.
+                </dd>
+              </div>
+            </dl>
+          </div>
+        </section>
+
         <section className="bg-slate-950 py-20 text-white sm:py-24">
           <div className="mx-auto max-w-3xl px-4 text-center sm:px-6">
             <h2 className="text-3xl font-bold tracking-tight sm:text-4xl">
               Ready for a clearer view of your medication?
             </h2>
             <p className="mx-auto mt-4 max-w-2xl text-lg leading-8 text-slate-300">
-              Create a free account and set up your first medication in just a few minutes. There is
-              no subscription and no advertising.
+              Create a free account and set up your first medication record in just a few minutes.
+              There is no subscription and no advertising.
             </p>
             <Button onClick={onCreateAccount} className="mt-8 px-7 py-3.5 text-base">
               Get started

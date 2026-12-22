@@ -14,6 +14,7 @@ export const ACCOUNT_TABLES = [
   'symptom_events',
   'timeline_events',
   'user_settings',
+  'health_data_consent',
 ] as const;
 
 const ROOT_TABLES_WITH_USER_ID = new Set([
@@ -22,6 +23,7 @@ const ROOT_TABLES_WITH_USER_ID = new Set([
   'symptom_events',
   'timeline_events',
   'user_settings',
+  'health_data_consent',
 ]);
 
 const SENSITIVE_KEY = /password|access_token|refresh_token|secret|api[_-]?key/i;

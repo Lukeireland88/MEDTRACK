@@ -45,7 +45,7 @@ export default defineConfig({
         name: 'My Meds Record',
         short_name: 'My Meds',
         description:
-          'A calm, simple way to organise daily medication and keep a useful record.',
+          'Free medication tracker UK. A medication record app for a daily medication log, medication history and personal health diary.',
         start_url: '/',
         scope: '/',
         display: 'standalone',

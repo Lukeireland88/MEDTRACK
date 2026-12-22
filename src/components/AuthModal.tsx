@@ -9,6 +9,11 @@ import {
   PASSWORD_LENGTH_HINT,
   passwordMeetsMinimumLength,
 } from '../utils/passwordPolicy';
+import {
+  HEALTH_CONSENT_LABEL,
+  HEALTH_CONSENT_VERSION,
+  recordHealthConsent,
+} from '../utils/healthConsent';
 import Modal from './ui/Modal';
 import Button from './ui/Button';
 
@@ -37,6 +42,7 @@ export default function AuthModal({
   const [error, setError] = useState('');
   const [info, setInfo] = useState('');
   const [loading, setLoading] = useState(false);
+  const [healthConsent, setHealthConsent] = useState(false);
   const { signIn, signUp, resetPassword, updatePassword, changePassword, signOut } = useAuth();
   const { showToast, showError } = useToast();
   const requireCurrentPassword = mode === 'updatePassword' && !lockMode;
@@ -49,6 +55,7 @@ export default function AuthModal({
     setPassword('');
     setCurrentPassword('');
     setConfirmPassword('');
+    setHealthConsent(false);
   }, [isOpen, initialMode]);
 
   const resetForm = () => {
@@ -56,6 +63,7 @@ export default function AuthModal({
     setPassword('');
     setCurrentPassword('');
     setConfirmPassword('');
+    setHealthConsent(false);
     setError('');
     setInfo('');
   };
@@ -80,6 +88,7 @@ export default function AuthModal({
     setPassword('');
     setCurrentPassword('');
     setConfirmPassword('');
+    setHealthConsent(false);
   };
 
   const titleForMode = (): string => {
@@ -198,13 +207,31 @@ export default function AuthModal({
       }
 
       // signup
-      const { error: authError, session, user } = await signUp(email, password);
+      if (!healthConsent) {
+        setError('Tick the health information consent box to create an account.');
+        return;
+      }
+      const healthConsentAt = new Date().toISOString();
+      const { error: authError, session, user } = await signUp(email, password, {
+        healthConsentAt,
+        healthConsentVersion: HEALTH_CONSENT_VERSION,
+      });
       if (authError) {
         setError(authError.message);
         return;
       }
 
-      if (session) {
+      if (session && user) {
+        try {
+          await recordHealthConsent(user.id, healthConsentAt);
+        } catch (consentError) {
+          const message =
+            consentError instanceof Error
+              ? consentError.message
+              : 'Account created, but consent could not be saved. Please try again after signing in.';
+          setError(message);
+          showError(message);
+        }
         await handleClose();
         return;
       }
@@ -404,26 +431,38 @@ export default function AuthModal({
           )}
 
           {mode === 'signup' && (
-            <p className="text-sm leading-6 text-slate-600">
-              By creating an account, you confirm that you have read the{' '}
-              <Link
-                to="/privacy"
-                className="font-semibold text-brand-700 hover:text-brand-900"
-                onClick={handleClose}
-              >
-                Privacy Policy
-              </Link>{' '}
-              and understand that My Meds Record will process the medication and health information
-              you choose to enter to provide the service. Please also read the{' '}
-              <Link
-                to="/terms"
-                className="font-semibold text-brand-700 hover:text-brand-900"
-                onClick={handleClose}
-              >
-                Terms of Use
-              </Link>
-              .
-            </p>
+            <div className="space-y-3">
+              <label className="flex items-start gap-3 rounded-xl border border-slate-200 bg-slate-50 p-3 text-sm leading-6 text-slate-700">
+                <input
+                  type="checkbox"
+                  checked={healthConsent}
+                  onChange={(e) => setHealthConsent(e.target.checked)}
+                  className="mt-1 h-5 w-5 shrink-0 accent-brand-600"
+                />
+                <span>{HEALTH_CONSENT_LABEL}</span>
+              </label>
+              <p className="text-sm leading-6 text-slate-600">
+                Please read the{' '}
+                <Link
+                  to="/privacy"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="font-semibold text-brand-700 hover:text-brand-900"
+                >
+                  Privacy Policy
+                </Link>{' '}
+                and{' '}
+                <Link
+                  to="/terms"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="font-semibold text-brand-700 hover:text-brand-900"
+                >
+                  Terms of Use
+                </Link>
+                . You can withdraw health information consent later in Settings.
+              </p>
+            </div>
           )}
         </div>
 
@@ -438,7 +477,11 @@ export default function AuthModal({
               </Button>
             </div>
           ) : (
-            <Button type="submit" disabled={loading} className="w-full py-3">
+            <Button
+              type="submit"
+              disabled={loading || (mode === 'signup' && !healthConsent)}
+              className="w-full py-3"
+            >
               {submitLabel()}
             </Button>
           )}
