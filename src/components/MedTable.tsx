@@ -27,6 +27,11 @@ import {
   type TrackerSectionId,
 } from '../utils/trackerSections';
 import { medicationIconComponent } from '../utils/medicationIcons';
+import {
+  sameSlotDose,
+  shouldHoldRecordedMove,
+  trackerDoseMoveTiming,
+} from '../utils/trackerDoseHold';
 import LogDoseTimeModal from './LogDoseTimeModal';
 import { fromDateInputValue, toLocalDateKey } from '../utils/dateUtils';
 import { usePreferences } from '../contexts/PreferencesContext';
@@ -36,6 +41,8 @@ interface MedTableProps {
   medications: MedicationWithSlots[];
   selectedDate: Date;
   slotDoseByMedId: Record<string, SlotDoseState>;
+  /** When false, grouping follows live dose status without the recorded-move delay. */
+  doseStatusReady?: boolean;
   flexibleDoseEvents: Record<string, Pick<MedicationDoseEvent, 'id' | 'taken_at'>[]>;
   onToggleTaken: (medId: string) => void;
   onOpenMarkNotTaken: (medId: string) => void;
@@ -237,6 +244,27 @@ function medRowSurfaceClass({
   return mobile ? 'bg-white/55' : '';
 }
 
+function trackerDoseMotionClass({
+  settling,
+  leaving,
+  arrived,
+  taken,
+  notTakenRecorded,
+}: {
+  settling: boolean;
+  leaving: boolean;
+  arrived: boolean;
+  taken: boolean;
+  notTakenRecorded: boolean;
+}): string {
+  if (leaving) return 'tracker-dose-leaving';
+  if (settling && taken) return 'tracker-dose-settling tracker-dose-settling-taken';
+  if (settling && notTakenRecorded) return 'tracker-dose-settling tracker-dose-settling-not-taken';
+  if (settling) return 'tracker-dose-settling';
+  if (arrived) return 'tracker-dose-arrived';
+  return '';
+}
+
 function RowActions({
   med,
   onShowHistory,
@@ -345,6 +373,7 @@ export default function MedTable({
   medications,
   selectedDate,
   slotDoseByMedId,
+  doseStatusReady = true,
   flexibleDoseEvents,
   onToggleTaken,
   onOpenMarkNotTaken,
@@ -366,9 +395,20 @@ export default function MedTable({
   const [draggingId, setDraggingId] = useState<string | null>(null);
   const [savingOrder, setSavingOrder] = useState(false);
   const [collapsedSections, setCollapsedSections] = useState(defaultCollapsedSections);
+  const [groupDoseByMedId, setGroupDoseByMedId] = useState(slotDoseByMedId);
+  const [settlingIds, setSettlingIds] = useState<Set<string>>(new Set());
+  const [leavingIds, setLeavingIds] = useState<Set<string>>(new Set());
+  const [arrivedIds, setArrivedIds] = useState<Set<string>>(new Set());
+  const groupDoseRef = useRef(groupDoseByMedId);
+  groupDoseRef.current = groupDoseByMedId;
+  const liveDoseRef = useRef(slotDoseByMedId);
+  liveDoseRef.current = slotDoseByMedId;
+  const prevLiveDoseRef = useRef(slotDoseByMedId);
+  const holdTimersRef = useRef<Record<string, { fade?: number; move?: number; arrive?: number }>>({});
 
   const medicationsKey = medications.map((m) => m.id).join('|');
   const selectedDateKey = toLocalDateKey(selectedDate);
+  const viewKey = `${selectedDateKey}|${sessionLabel ?? ''}|${medicationsKey}`;
 
   const medById = useMemo(() => {
     const map = new Map<string, MedicationWithSlots>();
@@ -379,6 +419,159 @@ export default function MedTable({
   useEffect(() => {
     setOrderedIds(sortByDisplayOrder(medications).map((m) => m.id));
   }, [medicationsKey, selectedDateKey, medications]);
+
+  const withId = (ids: Set<string>, medId: string) => {
+    if (ids.has(medId)) return ids;
+    const next = new Set(ids);
+    next.add(medId);
+    return next;
+  };
+
+  const withoutId = (ids: Set<string>, medId: string) => {
+    if (!ids.has(medId)) return ids;
+    const next = new Set(ids);
+    next.delete(medId);
+    return next;
+  };
+
+  const clearHoldTimers = (medId: string) => {
+    const timers = holdTimersRef.current[medId];
+    if (!timers) return;
+    if (timers.fade) window.clearTimeout(timers.fade);
+    if (timers.move) window.clearTimeout(timers.move);
+    if (timers.arrive) window.clearTimeout(timers.arrive);
+    delete holdTimersRef.current[medId];
+  };
+
+  useEffect(() => {
+    const timers = holdTimersRef.current;
+    return () => {
+      Object.values(timers).forEach((entry) => {
+        if (entry.fade) window.clearTimeout(entry.fade);
+        if (entry.move) window.clearTimeout(entry.move);
+        if (entry.arrive) window.clearTimeout(entry.arrive);
+      });
+    };
+  }, []);
+
+  useEffect(() => {
+    Object.keys(holdTimersRef.current).forEach((medId) => {
+      const timers = holdTimersRef.current[medId];
+      if (!timers) return;
+      if (timers.fade) window.clearTimeout(timers.fade);
+      if (timers.move) window.clearTimeout(timers.move);
+      if (timers.arrive) window.clearTimeout(timers.arrive);
+      delete holdTimersRef.current[medId];
+    });
+    setSettlingIds(new Set());
+    setLeavingIds(new Set());
+    setArrivedIds(new Set());
+    const live = liveDoseRef.current;
+    groupDoseRef.current = live;
+    prevLiveDoseRef.current = live;
+    setGroupDoseByMedId(live);
+  }, [viewKey, doseStatusReady]);
+
+  useEffect(() => {
+    if (!doseStatusReady) {
+      groupDoseRef.current = slotDoseByMedId;
+      prevLiveDoseRef.current = slotDoseByMedId;
+      setGroupDoseByMedId(slotDoseByMedId);
+      return;
+    }
+
+    const prevLive = prevLiveDoseRef.current;
+    prevLiveDoseRef.current = slotDoseByMedId;
+    const reducedMotion =
+      typeof window !== 'undefined' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const { holdMs, fadeMs, arriveMs } = trackerDoseMoveTiming(reducedMotion);
+
+    const ids = new Set<string>([
+      ...medications.map((med) => med.id),
+      ...Object.keys(slotDoseByMedId),
+      ...Object.keys(groupDoseRef.current),
+      ...Object.keys(prevLive),
+    ]);
+
+    const nextGroup = { ...groupDoseRef.current };
+    let groupChanged = false;
+
+    ids.forEach((medId) => {
+      const previous = prevLive[medId];
+      const live = slotDoseByMedId[medId];
+      const holding = Boolean(holdTimersRef.current[medId]);
+
+      if (shouldHoldRecordedMove(previous, live)) {
+        if (nextGroup[medId] !== undefined) {
+          delete nextGroup[medId];
+          groupChanged = true;
+        }
+        if (!holding) {
+          setSettlingIds((current) => withId(current, medId));
+          const fade =
+            fadeMs > 0
+              ? window.setTimeout(() => {
+                  setLeavingIds((current) => withId(current, medId));
+                }, holdMs)
+              : undefined;
+          const move = window.setTimeout(() => {
+            const latest = liveDoseRef.current[medId];
+            setGroupDoseByMedId((current) => {
+              const updated = { ...current };
+              if (latest) updated[medId] = latest;
+              else delete updated[medId];
+              groupDoseRef.current = updated;
+              return updated;
+            });
+            setSettlingIds((current) => withoutId(current, medId));
+            setLeavingIds((current) => withoutId(current, medId));
+            if (latest) {
+              setArrivedIds((current) => withId(current, medId));
+              setCollapsedSections((current) =>
+                current.recorded ? { ...current, recorded: false } : current
+              );
+              const arrive = window.setTimeout(() => {
+                setArrivedIds((current) => withoutId(current, medId));
+                delete holdTimersRef.current[medId];
+              }, arriveMs);
+              holdTimersRef.current[medId] = { arrive };
+            } else {
+              delete holdTimersRef.current[medId];
+            }
+          }, holdMs + fadeMs);
+          holdTimersRef.current[medId] = { fade, move };
+        }
+        return;
+      }
+
+      if (holding && live !== undefined && nextGroup[medId] === undefined) {
+        return;
+      }
+
+      if (holding && live === undefined) {
+        clearHoldTimers(medId);
+        setSettlingIds((current) => withoutId(current, medId));
+        setLeavingIds((current) => withoutId(current, medId));
+        setArrivedIds((current) => withoutId(current, medId));
+      }
+
+      if (live) {
+        if (!sameSlotDose(nextGroup[medId], live)) {
+          nextGroup[medId] = live;
+          groupChanged = true;
+        }
+      } else if (nextGroup[medId] !== undefined) {
+        delete nextGroup[medId];
+        groupChanged = true;
+      }
+    });
+
+    if (groupChanged) {
+      groupDoseRef.current = nextGroup;
+      setGroupDoseByMedId(nextGroup);
+    }
+  }, [slotDoseByMedId, doseStatusReady, medications]);
 
   const orderedMedications = useMemo(() => {
     const list = orderedIds.map((id) => medById.get(id)).filter(Boolean) as MedicationWithSlots[];
@@ -394,9 +587,9 @@ export default function MedTable({
       groupTrackerMedications({
         medications: orderedMedications,
         selectedDate,
-        slotDoseByMedId,
+        slotDoseByMedId: groupDoseByMedId,
       }),
-    [orderedMedications, selectedDate, slotDoseByMedId]
+    [orderedMedications, selectedDate, groupDoseByMedId]
   );
 
   const sortedMedications = useMemo(() => flattenTrackerSections(sections), [sections]);
@@ -404,7 +597,7 @@ export default function MedTable({
   const sectionIdFor = (medId: string) => {
     const med = medById.get(medId);
     if (!med) return null;
-    return trackerSectionForMedication(med, selectedDate, slotDoseByMedId[medId]);
+    return trackerSectionForMedication(med, selectedDate, groupDoseByMedId[medId]);
   };
 
   const sameSection = (aId: string, bId: string) => {
@@ -421,7 +614,7 @@ export default function MedTable({
       groupTrackerMedications({
         medications: nextMeds,
         selectedDate,
-        slotDoseByMedId,
+        slotDoseByMedId: groupDoseByMedId,
       })
     ).map((m) => m.id);
     setOrderedIds(partitioned);
@@ -692,6 +885,13 @@ export default function MedTable({
                 notTakenRecorded,
                 isMultiple: med.is_multiple,
               });
+              const doseMotionClass = trackerDoseMotionClass({
+                settling: settlingIds.has(med.id),
+                leaving: leavingIds.has(med.id),
+                arrived: arrivedIds.has(med.id),
+                taken,
+                notTakenRecorded,
+              });
               const MedIcon = medicationIconComponent(med.icon);
 
               const takenCell = (
@@ -824,6 +1024,7 @@ export default function MedTable({
                     ${!isFlexible && taken ? 'text-gray-500 line-through' : ''}
                     ${isFlexible && flexComplete ? 'text-gray-500' : ''}
                     ${rowSurface}
+                    ${doseMotionClass}
                     ${draggingId === med.id ? 'opacity-60 ring-2 ring-brand-400' : ''}
                     ${reorderMode ? 'cursor-default' : ''}
                   `}
@@ -913,6 +1114,13 @@ export default function MedTable({
             notTakenRecorded,
             isMultiple: med.is_multiple,
             mobile: true,
+          });
+          const doseMotionClass = trackerDoseMotionClass({
+            settling: settlingIds.has(med.id),
+            leaving: leavingIds.has(med.id),
+            arrived: arrivedIds.has(med.id),
+            taken,
+            notTakenRecorded,
           });
           const MedIcon = medicationIconComponent(med.icon);
 
@@ -1048,6 +1256,7 @@ export default function MedTable({
                 ${!isFlexible && taken ? 'text-gray-500' : ''}
                 ${isFlexible && flexComplete ? 'text-gray-500' : ''}
                 ${rowSurface}
+                ${doseMotionClass}
                 ${draggingId === med.id ? 'opacity-60 ring-2 ring-brand-400' : ''}
               `}
             >

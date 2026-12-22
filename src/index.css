@@ -165,3 +165,64 @@ body.has-app-bottom-nav .app-toast {
     height: 28px;
   }
 }
+
+@keyframes tracker-dose-settle {
+  0% {
+    transform: scale(1);
+  }
+  35% {
+    transform: scale(1.015);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+@keyframes tracker-dose-arrive {
+  from {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.tracker-dose-settling {
+  animation: tracker-dose-settle 420ms ease-out;
+  transition: background-color 180ms ease, box-shadow 180ms ease, opacity 200ms ease, transform 200ms ease;
+}
+
+.tracker-dose-settling-taken {
+  box-shadow:
+    inset 4px 0 0 0 theme(colors.emerald.500),
+    0 0 0 2px rgb(16 185 129 / 0.45);
+}
+
+.tracker-dose-settling-not-taken {
+  box-shadow:
+    inset 4px 0 0 0 theme(colors.rose.500),
+    0 0 0 2px rgb(244 63 94 / 0.4);
+}
+
+.tracker-dose-leaving {
+  opacity: 0;
+  transform: translateY(-4px);
+  transition: opacity 200ms ease, transform 200ms ease;
+}
+
+.tracker-dose-arrived {
+  animation: tracker-dose-arrive 220ms ease-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tracker-dose-settling,
+  .tracker-dose-leaving,
+  .tracker-dose-arrived {
+    animation: none;
+    transition: none;
+    transform: none;
+    opacity: 1;
+  }
+}

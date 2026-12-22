@@ -108,6 +108,7 @@ export default function TrackerPage() {
     Record<string, Pick<MedicationDoseEvent, 'id' | 'taken_at'>[]>
   >({});
   const [loading, setLoading] = useState(true);
+  const [doseStatusReady, setDoseStatusReady] = useState(false);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [authModalOpen, setAuthModalOpen] = useState(false);
@@ -177,9 +178,11 @@ export default function TrackerPage() {
       setDaySlotDoses({});
       setFlexibleDoseEvents({});
       setAvailableTimeSlots([]);
+      setDoseStatusReady(false);
       setLoading(false);
       return;
     }
+    setDoseStatusReady(false);
     loadMedications();
     loadTakenStatus();
   }, [user, selectedTimeSlot, selectedDate, slotDefinitions]);
@@ -187,8 +190,9 @@ export default function TrackerPage() {
   const loadTakenStatus = async () => {
     const epochAtStart = doseStatusEpoch.current;
     const viewKeyAtStart = trackerViewKeyRef.current;
+    const viewStillCurrent = () => viewKeyAtStart === trackerViewKeyRef.current;
     const stillCurrent = () =>
-      epochAtStart === doseStatusEpoch.current && viewKeyAtStart === trackerViewKeyRef.current;
+      epochAtStart === doseStatusEpoch.current && viewStillCurrent();
 
     try {
       const dateString = toLocalDateKey(selectedDate);
@@ -198,7 +202,11 @@ export default function TrackerPage() {
         .select('medication_id, time_slot_id, taken, not_taken_reason')
         .eq('dose_date', dateString);
 
-      if (!stillCurrent()) return;
+      if (!viewStillCurrent()) return;
+      if (!stillCurrent()) {
+        setDoseStatusReady(true);
+        return;
+      }
 
       const statusMap: Record<string, SlotDoseState> = {};
       dosesTaken?.forEach(
@@ -217,8 +225,11 @@ export default function TrackerPage() {
 
       daySlotDoseRef.current = statusMap;
       setDaySlotDoses(statusMap);
+      setDoseStatusReady(true);
     } catch (error) {
       console.error('Error loading taken status:', error);
+      if (!viewStillCurrent()) return;
+      setDoseStatusReady(true);
       if (!stillCurrent()) return;
       showError('Could not load dose status. Pull to refresh or try again.');
     }
@@ -1113,6 +1124,7 @@ export default function TrackerPage() {
               medications={medications}
               selectedDate={selectedDate}
               slotDoseByMedId={slotDoseByMedId}
+              doseStatusReady={doseStatusReady}
               flexibleDoseEvents={flexibleDoseEvents}
               onToggleTaken={handleToggleTaken}
               onOpenMarkNotTaken={setMarkNotTakenMedId}
