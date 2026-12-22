@@ -73,25 +73,6 @@ const MEASUREMENT_TYPES: { id: string; label: string; placeholder?: string }[] =
   { id: 'alertness', label: 'Alertness', placeholder: 'e.g. Alert / drowsy' },
 ];
 
-type Template = {
-  id: string;
-  label: string;
-  eventType: string;
-  measurementType: string | null;
-  title: string;
-  valuePrefill?: string;
-};
-
-const TEMPLATES: Template[] = [
-  { id: 'call-for-help', label: 'Call for help', eventType: 'note', measurementType: null, title: 'Call for help' },
-  { id: 'out-of-hours-gp', label: 'Out-of-hours GP', eventType: 'visit', measurementType: null, title: 'Out-of-hours GP' },
-  { id: 'pain-score', label: 'Pain score', eventType: 'measurement', measurementType: 'pain_score', title: 'Pain score', valuePrefill: '' },
-  { id: 'alertness', label: 'Alertness', eventType: 'measurement', measurementType: 'alertness', title: 'Alertness', valuePrefill: '' },
-  { id: 'spo2', label: 'SpO₂', eventType: 'measurement', measurementType: 'spo2', title: 'SpO₂', valuePrefill: '' },
-  { id: 'bp', label: 'BP', eventType: 'measurement', measurementType: 'bp', title: 'Blood pressure', valuePrefill: '' },
-  { id: 'temp', label: 'Temp', eventType: 'measurement', measurementType: 'temp', title: 'Temperature', valuePrefill: '' },
-];
-
 const PAIN_SCORE_OPTIONS: {
   score: string;
   Face: ComponentType<LucideProps>;
@@ -222,32 +203,6 @@ export default function AddEventModal({
           onSubmit={submit}
           className={pageLayout ? 'app-form-fields flex min-h-full flex-col p-4 sm:p-5 space-y-4' : 'p-4 sm:p-5 space-y-4'}
         >
-          <div>
-            <div className={pageLayout ? '' : 'overflow-x-auto -mx-1 px-1'}>
-              <div className={pageLayout ? 'flex flex-wrap gap-2' : 'flex flex-nowrap gap-2 min-w-max'}>
-              {TEMPLATES.map((t) => (
-                <button
-                  key={t.id}
-                  type="button"
-                  onClick={() => {
-                    setEventType(t.eventType);
-                    setMeasurementType(t.measurementType ?? '');
-                    setTitle(t.title);
-                    if (t.valuePrefill != null) setValueText(t.valuePrefill);
-                  }}
-                  className={`rounded-full border border-slate-300 bg-white font-semibold text-slate-800 hover:bg-slate-50 ${
-                    pageLayout ? 'px-3.5 py-2 text-sm' : 'px-3 py-1.5 text-xs'
-                  }`}
-                  title="Fill from template"
-                >
-                  {t.label}
-                </button>
-              ))}
-              </div>
-            </div>
-            <p className="text-xs text-slate-500 mt-1">Quick templates (optional).</p>
-          </div>
-
           <div>
             <label htmlFor="event-occurred" className="block text-xs font-semibold text-slate-600 mb-1">
               When
