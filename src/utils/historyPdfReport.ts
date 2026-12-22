@@ -70,21 +70,7 @@ function eventRowsHtml(events: HistoryPdfEventRow[]): string {
     })
     .join('');
 
-  const cards = events
-    .map((row) => {
-      const statusClass = row.unrecorded ? 'status unrecorded' : 'status';
-      return `<article class="event-card">
-        <p class="event-day">${escapeHtml(row.doseDayLabel)}</p>
-        <p class="event-title"><strong>${escapeHtml(row.medicationName)}</strong> · <span class="${statusClass}">${escapeHtml(row.statusLabel)}</span></p>
-        <p>Session: ${escapeHtml(dashIfEmpty(row.sessionLabel))}</p>
-        <p>Recorded at: ${escapeHtml(row.recordedAtLabel)}</p>
-        <p>Not-taken reason: ${escapeHtml(dashIfEmpty(row.notTakenReason))}</p>
-        <p>Notes: ${escapeHtml(dashIfEmpty(row.notes))}</p>
-      </article>`;
-    })
-    .join('');
-
-  return `<table class="screen-table">
+  return `<table>
     <thead>
       <tr>
         <th>Dose day</th>
@@ -97,8 +83,7 @@ function eventRowsHtml(events: HistoryPdfEventRow[]): string {
       </tr>
     </thead>
     <tbody>${rows}</tbody>
-  </table>
-  <div class="print-events">${cards}</div>`;
+  </table>`;
 }
 
 function targetRowsHtml(rows: HistoryPdfTargetRow[]): string {
@@ -207,7 +192,7 @@ export function buildHistoryPdfReportHtml(input: HistoryPdfReportInput): string 
       .notice { background: #f1f5f9; color: #334155; }
       .disclaimer { background: #eff6ff; color: #1e3a8a; }
       .muted, .empty { color: #475569; }
-      table { width: 100%; border-collapse: collapse; margin-top: 8px; }
+      table { width: 100%; border-collapse: collapse; margin-top: 8px; table-layout: fixed; }
       th, td {
         border: 1px solid #cbd5e1;
         padding: 7px 8px;
@@ -216,28 +201,19 @@ export function buildHistoryPdfReportHtml(input: HistoryPdfReportInput): string 
         overflow-wrap: break-word;
       }
       th { background: #f8fafc; font-size: 12px; }
-      td.status, .status { font-weight: 700; }
-      td.unrecorded, .unrecorded { color: #334155; }
-      .print-events { display: none; }
-      .event-card {
-        border: 1px solid #cbd5e1;
-        border-radius: 10px;
-        padding: 10px 12px;
-        margin: 0 0 10px;
-      }
-      .event-card p { margin: 0 0 4px; }
-      .event-day { color: #475569; font-size: 12px; font-weight: 700; }
-      .event-title { font-size: 15px; }
+      td.status { font-weight: 700; }
+      td.unrecorded { color: #334155; }
       footer { margin-top: 20px; color: #334155; font-size: 12px; }
       @media print {
-        .toolbar, .screen-table { display: none; }
-        .print-events { display: block; }
+        .toolbar { display: none; }
+        body { font-size: 11px; }
         main { padding: 0; }
+        table { display: table; }
         thead { display: table-header-group; }
-        tr, .notice, .disclaimer, .event-card { break-inside: avoid; }
+        tr, .notice, .disclaimer { break-inside: avoid; }
         a { color: inherit; text-decoration: none; }
       }
-      @page { size: A4; margin: 14mm; }
+      @page { size: A4 landscape; margin: 12mm; }
     </style>
   </head>
   <body>

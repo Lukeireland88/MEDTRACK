@@ -93,9 +93,19 @@ describe('history PDF report', () => {
     expect(html).toContain('22 Dec 2026, 8:05 am');
     expect(html).toContain('Felt unwell');
     expect(html).toContain('Slept poorly');
-    expect(html).toContain('Recorded at:');
-    expect(html).toContain('print-events');
+    expect(html).toContain('Recorded at');
+    expect(html).toContain('<table>');
+    expect(html).not.toContain('print-events');
+    expect(html).not.toContain('event-card');
     expect(html).toContain('1 of 2 doses logged');
+  });
+
+  it('prints the same table shown on screen', () => {
+    const html = buildHistoryPdfReportHtml(sample);
+    expect(html).toContain('@media print');
+    expect(html).toContain('table { display: table; }');
+    expect(html).not.toContain('.print-events { display: block; }');
+    expect(html).not.toContain('.screen-table { display: none; }');
   });
 
   it('does not present unrecorded doses as confirmed missed medication', () => {
