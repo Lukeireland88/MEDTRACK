@@ -13,7 +13,7 @@ export default function AppBottomNav() {
   const navigate = useNavigate();
   const addActive = location.pathname === '/add' || location.pathname.startsWith('/medications/');
   const observeActive = location.pathname === '/observe' || location.pathname.startsWith('/observe/');
-  const todayActive = location.pathname === '/';
+  const medsActive = location.pathname === '/';
 
   useEffect(() => {
     document.body.classList.add('has-app-bottom-nav');
@@ -28,13 +28,13 @@ export default function AppBottomNav() {
       <div className="mx-auto grid max-w-4xl grid-cols-5 gap-1 pb-[max(0.4rem,env(safe-area-inset-bottom))]">
         <button
           type="button"
-          className={tabClass(todayActive)}
-          aria-label="Today"
-          aria-current={todayActive ? 'page' : undefined}
+          className={tabClass(medsActive)}
+          aria-label="My Meds"
+          aria-current={medsActive ? 'page' : undefined}
           onClick={() => navigate('/')}
         >
           <Pill className="h-5 w-5" aria-hidden />
-          <span>Today</span>
+          <span>My Meds</span>
         </button>
         <NavLink to="/add" className={() => tabClass(addActive)} aria-label="Add medication">
           <Plus className="h-5 w-5" aria-hidden />
