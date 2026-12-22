@@ -25,7 +25,7 @@ export default function AppFormPage({
   return (
     <div className="app-page app-shell-page" style={pageBg.style}>
       <div className="app-shell-column mx-auto flex h-full flex-col px-2 sm:px-4">
-        <header className="shrink-0 pb-4 pt-[max(0.75rem,env(safe-area-inset-top))] sm:pb-6 sm:pt-6">
+        <header className="shrink-0 pb-4 pt-[max(0.75rem,env(safe-area-inset-top))] sm:pb-6 sm:pt-6 lg:pb-3 lg:pt-3">
           <Link
             to={backTo}
             className={`app-page-link mb-3 items-center gap-2 text-sm font-semibold transition-colors ${
@@ -37,13 +37,13 @@ export default function AppFormPage({
           </Link>
           <div className="flex items-start gap-3">
             <div
-              className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-brand-500 via-brand-600 to-brand-800 text-white shadow-brand-sm sm:h-12 sm:w-12"
+              className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-brand-500 via-brand-600 to-brand-800 text-white shadow-brand-sm sm:h-12 sm:w-12 lg:h-9 lg:w-9"
               aria-hidden
             >
               {icon}
             </div>
             <div className="min-w-0">
-              <h1 className="app-page-title text-2xl font-bold tracking-tight sm:text-3xl">{title}</h1>
+              <h1 className="app-page-title text-2xl font-bold tracking-tight sm:text-3xl lg:text-2xl">{title}</h1>
               {description ? <p className="app-page-muted mt-1 text-sm">{description}</p> : null}
             </div>
           </div>

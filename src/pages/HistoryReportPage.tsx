@@ -981,7 +981,7 @@ export default function HistoryReportPage() {
           onConfirm={saveEditedNote}
         />
         <AuthModal isOpen={authModalOpen} onClose={() => setAuthModalOpen(false)} />
-        <header className="shrink-0 pb-4 pt-[max(0.75rem,env(safe-area-inset-top))] sm:pb-6 sm:pt-6">
+        <header className="shrink-0 pb-4 pt-[max(0.75rem,env(safe-area-inset-top))] sm:pb-6 sm:pt-6 lg:pb-3 lg:pt-3">
           <Link
             to="/"
             className={`app-page-link mb-3 items-center gap-2 text-sm font-semibold transition-colors ${
@@ -994,13 +994,13 @@ export default function HistoryReportPage() {
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
             <div className="flex items-start gap-3 min-w-0">
               <div
-                className="flex h-11 w-11 sm:h-12 sm:w-12 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-brand-500 via-brand-600 to-brand-800 text-white shadow-brand-sm"
+                className="flex h-11 w-11 sm:h-12 sm:w-12 lg:h-9 lg:w-9 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-brand-500 via-brand-600 to-brand-800 text-white shadow-brand-sm"
                 aria-hidden
               >
-                <ClipboardList className="h-6 w-6 sm:h-7 sm:w-7" strokeWidth={2} />
+                <ClipboardList className="h-6 w-6 sm:h-7 sm:w-7 lg:h-5 lg:w-5" strokeWidth={2} />
               </div>
               <div className="min-w-0">
-                <h1 className="app-page-title text-2xl sm:text-3xl font-bold tracking-tight">History report</h1>
+                <h1 className="app-page-title text-2xl sm:text-3xl lg:text-2xl font-bold tracking-tight">History report</h1>
               </div>
             </div>
           </div>

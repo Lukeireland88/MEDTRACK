@@ -811,21 +811,21 @@ export default function MedTable({
               </th>
               {orderSides(
                 controlsFirst,
-                <th className="text-left text-sm text-slate-600 border-b border-slate-200 p-3 w-24">
+                <th className="text-left text-sm text-slate-600 border-b border-slate-200 px-2 py-2 w-24">
                   Taken
                 </th>,
                 <>
-                  <th className="text-left text-sm text-slate-600 border-b border-slate-200 p-3">
+                  <th className="text-left text-sm text-slate-600 border-b border-slate-200 px-2 py-2">
                     Medication
                   </th>
-                  <th className="text-left text-sm text-slate-600 border-b border-slate-200 p-3">
+                  <th className="text-left text-sm text-slate-600 border-b border-slate-200 px-2 py-2">
                     When
                   </th>
-                  <th className="text-left text-sm text-slate-600 border-b border-slate-200 p-3">
+                  <th className="text-left text-sm text-slate-600 border-b border-slate-200 px-2 py-2">
                     Notes
                   </th>
                 </>,
-                <th className="text-left text-sm text-slate-600 border-b border-slate-200 p-3 w-24">
+                <th className="text-left text-sm text-slate-600 border-b border-slate-200 px-2 py-2 w-24">
                   Actions
                 </th>
               )}
@@ -905,7 +905,7 @@ export default function MedTable({
                 : null;
 
               const takenCell = (
-                <td className="p-3 border-b border-slate-200 align-top">
+                <td className="px-2 py-2 border-b border-slate-200 align-top">
                   {isFlexible ? (
                     due ? (
                       <div className="flex flex-col gap-1 min-w-0">
@@ -951,7 +951,7 @@ export default function MedTable({
 
               const middleCells = (
                 <>
-                  <td className="p-3 border-b border-slate-200 font-semibold">
+                  <td className="px-2 py-2 border-b border-slate-200 font-semibold">
                     <span className="inline-flex items-center gap-2 min-w-0">
                       <MedIcon className="w-4 h-4 shrink-0 text-slate-500" aria-hidden />
                       <span className="min-w-0">{med.name}</span>
@@ -1002,7 +1002,7 @@ export default function MedTable({
                       </p>
                     )}
                   </td>
-                  <td className="p-3 border-b border-slate-200">
+                  <td className="px-2 py-2 border-b border-slate-200">
                     {isFlexible ? 'Flexible' : med.when_text}
                     {prescribedLabel && (
                       <span className="mt-0.5 block text-xs text-slate-600">Due {prescribedLabel}</span>
@@ -1018,14 +1018,14 @@ export default function MedTable({
                       </span>
                     )}
                   </td>
-                  <td className="p-3 border-b border-slate-200 text-sm text-gray-600">
+                  <td className="px-2 py-2 border-b border-slate-200 text-sm text-gray-600">
                     {med.notes || '—'}
                   </td>
                 </>
               );
 
               const actionsCell = (
-                <td className="p-3 border-b border-slate-200">
+                <td className="px-2 py-2 border-b border-slate-200">
                   <RowActions
                     med={med}
                     onShowHistory={onShowHistory}
@@ -1302,7 +1302,7 @@ export default function MedTable({
         })}
       </div>
 
-      <div className="flex flex-col sm:flex-row justify-between items-start gap-2 px-2 sm:px-3 py-2 sm:py-3 border-t border-slate-200 text-slate-600 text-xs sm:text-sm">
+      <div className="flex flex-col sm:flex-row justify-between items-start gap-2 px-2 sm:px-3 py-2 sm:py-3 lg:py-2 border-t border-slate-200 text-slate-600 text-xs sm:text-sm">
         <div>
           <strong>{remaining} item{remaining !== 1 ? 's' : ''}</strong> left for this time.
         </div>

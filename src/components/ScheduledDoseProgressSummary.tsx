@@ -21,7 +21,7 @@ export default function ScheduledDoseProgressSummary({
 
   const bar = (
     <div
-      className="flex h-1.5 overflow-hidden rounded-full bg-slate-200 sm:h-2.5"
+      className="flex h-1.5 overflow-hidden rounded-full bg-slate-200 sm:h-2.5 lg:h-2"
       role="progressbar"
       aria-valuemin={0}
       aria-valuemax={scheduled}
@@ -35,7 +35,7 @@ export default function ScheduledDoseProgressSummary({
 
   return (
     <section
-      className="mt-1 mb-1 shrink-0 rounded-2xl surface-glass px-3 py-2 sm:mt-0 sm:mb-0 sm:px-4 sm:py-3 lg:mb-6"
+      className="mt-1 mb-1 shrink-0 rounded-2xl surface-glass px-3 py-2 sm:mt-0 sm:mb-0 sm:px-4 sm:py-3 lg:mb-2 lg:px-3 lg:py-2"
       aria-labelledby="scheduled-dose-progress-title"
     >
       <h2 id="scheduled-dose-progress-title" className="sr-only">
@@ -76,8 +76,8 @@ export default function ScheduledDoseProgressSummary({
               <span className="font-semibold text-slate-900">{recorded}</span> of {scheduled} recorded
               <span className="text-slate-500"> · {recordedPct}%</span>
             </p>
-            <div className="mt-2">{bar}</div>
-            <dl className="mt-2 grid grid-cols-2 gap-x-3 gap-y-1 text-xs sm:grid-cols-5">
+            <div className="mt-2 lg:mt-1.5">{bar}</div>
+            <dl className="mt-2 grid grid-cols-2 gap-x-3 gap-y-1 text-xs sm:grid-cols-5 lg:mt-1.5">
               <div>
                 <dt className="text-slate-500">Recorded</dt>
                 <dd className="font-semibold text-slate-900">{recorded}</dd>

@@ -98,7 +98,7 @@ export default function TimeSlotPicker({
 
   return (
     <div className="border-b border-slate-200/90 bg-slate-50/95 rounded-t-2xl">
-      <div className="flex items-center gap-1.5 px-2 py-2 sm:px-3">
+      <div className="flex items-center gap-1.5 px-2 py-2 sm:px-3 lg:py-1.5">
         {reorderBtn}
         <div
           id="session-tablist"
@@ -122,7 +122,7 @@ export default function TimeSlotPicker({
                 tabIndex={selected ? 0 : -1}
                 onClick={() => onTimeSlotChange(slot)}
                 onKeyDown={(e) => onTabKeyDown(e, slot)}
-                className={`inline-flex shrink-0 items-center gap-1.5 rounded-xl border px-2.5 py-1.5 text-sm font-semibold touch-manipulation sm:px-3 ${
+                className={`inline-flex shrink-0 items-center gap-1.5 rounded-xl border px-2.5 py-1.5 text-sm font-semibold touch-manipulation sm:px-3 lg:py-1 ${
                   selected
                     ? 'border-brand-600 bg-brand-50 text-brand-800 shadow-sm'
                     : 'border-slate-200 bg-white text-slate-900 hover:bg-slate-50'

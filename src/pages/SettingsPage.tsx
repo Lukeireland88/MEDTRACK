@@ -127,7 +127,7 @@ export default function SettingsPage() {
   return (
     <div className="app-page app-shell-page" style={pageBg.style}>
       <div className="app-shell-column mx-auto flex h-full flex-col px-2 sm:px-4">
-        <header className="shrink-0 pb-4 pt-[max(0.75rem,env(safe-area-inset-top))] sm:pb-6 sm:pt-6">
+        <header className="shrink-0 pb-4 pt-[max(0.75rem,env(safe-area-inset-top))] sm:pb-6 sm:pt-6 lg:pb-3 lg:pt-3">
           <Link
             to="/"
             className={`app-page-link mb-3 items-center gap-2 text-sm font-semibold transition-colors ${
@@ -139,13 +139,13 @@ export default function SettingsPage() {
           </Link>
           <div className="flex items-start gap-3">
             <div
-              className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-brand-500 via-brand-600 to-brand-800 text-white shadow-brand-sm sm:h-12 sm:w-12"
+              className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-brand-500 via-brand-600 to-brand-800 text-white shadow-brand-sm sm:h-12 sm:w-12 lg:h-9 lg:w-9"
               aria-hidden
             >
-              <Settings className="h-6 w-6 sm:h-7 sm:w-7" strokeWidth={2} />
+              <Settings className="h-6 w-6 sm:h-7 sm:w-7 lg:h-5 lg:w-5" strokeWidth={2} />
             </div>
             <div className="min-w-0">
-              <h1 className="app-page-title text-2xl font-bold tracking-tight sm:text-3xl">Settings</h1>
+              <h1 className="app-page-title text-2xl font-bold tracking-tight sm:text-3xl lg:text-2xl">Settings</h1>
               <p className="app-page-muted mt-1 text-sm">Configure how My Meds Record works for you.</p>
             </div>
           </div>

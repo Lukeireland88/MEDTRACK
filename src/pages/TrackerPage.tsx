@@ -1093,47 +1093,47 @@ export default function TrackerPage() {
   return (
     <div className="app-page app-tracker-shell" style={pageBg.style}>
       <div className="app-tracker-column mx-auto flex h-full flex-col px-1 min-[320px]:px-2 sm:px-4">
-        <header className="shrink-0 pb-2 pt-[max(0.5rem,env(safe-area-inset-top))] sm:pb-4 sm:pt-6">
-          <div className="mb-2 flex flex-col gap-3 sm:mb-3 lg:flex-row lg:flex-wrap lg:items-center lg:justify-between">
+        <header className="shrink-0 pb-2 pt-[max(0.5rem,env(safe-area-inset-top))] sm:pb-4 sm:pt-6 lg:pb-2 lg:pt-3">
+          <div className="mb-2 flex flex-col gap-3 sm:mb-3 lg:mb-2 lg:flex-row lg:flex-wrap lg:items-center lg:justify-between">
             <div className="flex min-w-0 items-center gap-2 min-[360px]:gap-3 lg:shrink-0">
               <div
-                className="flex h-11 w-11 sm:h-12 sm:w-12 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-brand-500 via-brand-600 to-brand-800 text-white shadow-brand-sm"
+                className="flex h-11 w-11 sm:h-12 sm:w-12 lg:h-9 lg:w-9 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-brand-500 via-brand-600 to-brand-800 text-white shadow-brand-sm"
                 aria-hidden
               >
-                <Pill className="h-6 w-6 sm:h-7 sm:w-7" strokeWidth={2} />
+                <Pill className="h-6 w-6 sm:h-7 sm:w-7 lg:h-5 lg:w-5" strokeWidth={2} />
               </div>
-              <h1 className="app-page-title min-w-0 whitespace-nowrap text-[clamp(0.98rem,4.6vw,1.35rem)] font-bold leading-tight tracking-tight">
+              <h1 className="app-page-title min-w-0 whitespace-nowrap text-[clamp(0.98rem,4.6vw,1.35rem)] font-bold leading-tight tracking-tight lg:text-xl">
                 My Meds Record
               </h1>
             </div>
             <div className="hidden shrink-0 flex-wrap items-center justify-end gap-2 lg:flex">
               <Link
                 to="/settings"
-                className="inline-flex items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-3 sm:px-4 py-2 text-sm sm:text-base font-semibold text-slate-800 hover:bg-slate-50 active:translate-y-px touch-manipulation whitespace-nowrap"
+                className="inline-flex items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-3 sm:px-4 py-2 text-sm sm:text-base lg:px-3 lg:py-1.5 lg:text-sm font-semibold text-slate-800 hover:bg-slate-50 active:translate-y-px touch-manipulation whitespace-nowrap"
                 title="Settings"
               >
-                <Settings className="w-4 h-4 sm:w-5 sm:h-5 shrink-0" aria-hidden />
+                <Settings className="w-4 h-4 sm:w-5 sm:h-5 lg:h-4 lg:w-4 shrink-0" aria-hidden />
                 Settings
               </Link>
               <Link
                 to={`/history?date=${toDateInputValue(selectedDate)}`}
-                className="inline-flex items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-3 sm:px-4 py-2 text-sm sm:text-base font-semibold text-slate-800 hover:bg-slate-50 active:translate-y-px touch-manipulation whitespace-nowrap"
+                className="inline-flex items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-3 sm:px-4 py-2 text-sm sm:text-base lg:px-3 lg:py-1.5 lg:text-sm font-semibold text-slate-800 hover:bg-slate-50 active:translate-y-px touch-manipulation whitespace-nowrap"
                 title="View history across all medications"
               >
-                <ClipboardList className="w-4 h-4 sm:w-5 sm:h-5 shrink-0" aria-hidden />
+                <ClipboardList className="w-4 h-4 sm:w-5 sm:h-5 lg:h-4 lg:w-4 shrink-0" aria-hidden />
                 History
               </Link>
-              <Button onClick={handleAddMedication} className="whitespace-nowrap">
-                <Plus className="w-4 h-4 sm:w-5 sm:h-5" />
+              <Button onClick={handleAddMedication} className="whitespace-nowrap lg:px-3 lg:py-1.5 lg:text-sm">
+                <Plus className="w-4 h-4 sm:w-5 sm:h-5 lg:h-4 lg:w-4" />
                 Add medication
               </Button>
               <Button
                 variant="dark"
                 onClick={handleObserve}
                 title="Add an observation"
-                className="whitespace-nowrap"
+                className="whitespace-nowrap lg:px-3 lg:py-1.5 lg:text-sm"
               >
-                <NotebookPen className="w-4 h-4 sm:w-5 sm:h-5" />
+                <NotebookPen className="w-4 h-4 sm:w-5 sm:h-5 lg:h-4 lg:w-4" />
                 Observations
               </Button>
             </div>
@@ -1157,7 +1157,7 @@ export default function TrackerPage() {
           </div>
         )}
 
-        <section className="mb-1 flex min-h-0 flex-1 flex-col overflow-hidden rounded-2xl surface-glass lg:mb-3">
+        <section className="mb-1 flex min-h-0 flex-1 flex-col overflow-hidden rounded-2xl surface-glass lg:mb-2">
           <div className="shrink-0">
             <TimeSlotPicker
               selectedTimeSlot={selectedTimeSlot}
