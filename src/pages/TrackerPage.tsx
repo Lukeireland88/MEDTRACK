@@ -24,7 +24,6 @@ import Button from '../components/ui/Button';
 import DateNav from '../components/DateNav';
 import TimeSlotPicker from '../components/TimeSlotPicker';
 import MedTable from '../components/MedTable';
-import Notices from '../components/Notices';
 import ScheduledDoseProgressSummary from '../components/ScheduledDoseProgressSummary';
 import {
   scheduledDoseKey,
@@ -1110,12 +1109,6 @@ export default function TrackerPage() {
             />
           </div>
           <div className="app-tracker-scroll min-h-0 flex-1 overflow-y-auto overscroll-contain">
-            <Notices
-              medications={medications}
-              selectedDate={selectedDate}
-              selectedTimeSlot={selectedTimeSlot}
-              firstSessionName={availableTimeSlots[0] ?? ''}
-            />
             <MedTable
               medications={medications}
               selectedDate={selectedDate}

@@ -1,4 +1,5 @@
 import {
+  Fragment,
   useEffect,
   useMemo,
   useRef,
@@ -17,7 +18,14 @@ import {
   X,
 } from 'lucide-react';
 import { DosingMode, MedicationDoseEvent, MedicationWithSlots, SlotDoseState } from '../types';
-import { isDue, isPaused } from '../utils/scheduleUtils';
+import { isDue, isPaused, nextDueDate } from '../utils/scheduleUtils';
+import {
+  flattenTrackerSections,
+  groupTrackerMedications,
+  sortByDisplayOrder,
+  trackerSectionForMedication,
+  type TrackerSectionId,
+} from '../utils/trackerSections';
 import { medicationIconComponent } from '../utils/medicationIcons';
 import LogDoseTimeModal from './LogDoseTimeModal';
 import { fromDateInputValue, toLocalDateKey } from '../utils/dateUtils';
@@ -295,27 +303,14 @@ function orderSides(controlsFirst: boolean, controls: ReactNode, middle: ReactNo
   );
 }
 
-function sortByDisplayOrder(meds: MedicationWithSlots[]): MedicationWithSlots[] {
-  return [...meds].sort((a, b) => {
-    const ao = a.sort_order ?? 0;
-    const bo = b.sort_order ?? 0;
-    if (ao !== bo) return ao - bo;
-    return a.name.localeCompare(b.name);
-  });
-}
-
-/** Due meds first (custom order preserved), then not-due (custom order preserved). */
-function partitionDueFirst(
-  ids: string[],
-  medById: Map<string, MedicationWithSlots>,
-  selectedDate: Date
-): string[] {
-  const meds = ids
-    .map((id) => medById.get(id))
-    .filter(Boolean) as MedicationWithSlots[];
-  const due = meds.filter((m) => isDue(m, selectedDate));
-  const notDue = meds.filter((m) => !isDue(m, selectedDate));
-  return [...due, ...notDue].map((m) => m.id);
+function defaultCollapsedSections(): Record<TrackerSectionId, boolean> {
+  return {
+    awaiting: false,
+    recorded: false,
+    flexible: false,
+    not_due: true,
+    paused: true,
+  };
 }
 
 function moveId(ids: string[], fromId: string, toId: string): string[] {
@@ -370,6 +365,7 @@ export default function MedTable({
   const [orderedIds, setOrderedIds] = useState<string[]>([]);
   const [draggingId, setDraggingId] = useState<string | null>(null);
   const [savingOrder, setSavingOrder] = useState(false);
+  const [collapsedSections, setCollapsedSections] = useState(defaultCollapsedSections);
 
   const medicationsKey = medications.map((m) => m.id).join('|');
   const selectedDateKey = toLocalDateKey(selectedDate);
@@ -381,50 +377,68 @@ export default function MedTable({
   }, [medications]);
 
   useEffect(() => {
-    const base = sortByDisplayOrder(medications).map((m) => m.id);
-    setOrderedIds(partitionDueFirst(base, medById, selectedDate));
-  }, [medicationsKey, selectedDateKey, medById, medications, selectedDate]);
+    setOrderedIds(sortByDisplayOrder(medications).map((m) => m.id));
+  }, [medicationsKey, selectedDateKey, medications]);
 
-  const sortedMedications = useMemo(() => {
+  const orderedMedications = useMemo(() => {
     const list = orderedIds.map((id) => medById.get(id)).filter(Boolean) as MedicationWithSlots[];
     const seen = new Set(orderedIds);
-    medications.forEach((m) => {
+    sortByDisplayOrder(medications).forEach((m) => {
       if (!seen.has(m.id)) list.push(m);
     });
-    const ids = partitionDueFirst(
-      list.map((m) => m.id),
-      medById,
-      selectedDate
-    );
-    return ids.map((id) => medById.get(id)).filter(Boolean) as MedicationWithSlots[];
-  }, [orderedIds, medById, medications, selectedDate]);
+    return list;
+  }, [orderedIds, medById, medications]);
 
-  const dueCount = useMemo(
-    () => sortedMedications.filter((m) => isDue(m, selectedDate)).length,
-    [sortedMedications, selectedDate]
+  const sections = useMemo(
+    () =>
+      groupTrackerMedications({
+        medications: orderedMedications,
+        selectedDate,
+        slotDoseByMedId,
+      }),
+    [orderedMedications, selectedDate, slotDoseByMedId]
   );
 
-  const sameDueGroup = (aId: string, bId: string) => {
-    const a = medById.get(aId);
-    const b = medById.get(bId);
-    if (!a || !b) return false;
-    return isDue(a, selectedDate) === isDue(b, selectedDate);
+  const sortedMedications = useMemo(() => flattenTrackerSections(sections), [sections]);
+
+  const sectionIdFor = (medId: string) => {
+    const med = medById.get(medId);
+    if (!med) return null;
+    return trackerSectionForMedication(med, selectedDate, slotDoseByMedId[medId]);
+  };
+
+  const sameSection = (aId: string, bId: string) => {
+    const a = sectionIdFor(aId);
+    const b = sectionIdFor(bId);
+    return a != null && a === b;
   };
 
   const commitOrder = async (nextIds: string[]) => {
-    const partitioned = partitionDueFirst(nextIds, medById, selectedDate);
+    const nextMeds = nextIds
+      .map((id) => medById.get(id))
+      .filter(Boolean) as MedicationWithSlots[];
+    const partitioned = flattenTrackerSections(
+      groupTrackerMedications({
+        medications: nextMeds,
+        selectedDate,
+        slotDoseByMedId,
+      })
+    ).map((m) => m.id);
     setOrderedIds(partitioned);
     setSavingOrder(true);
     try {
       await onReorderMedications(partitioned);
     } catch (e) {
       console.error(e);
-      const base = sortByDisplayOrder(medications).map((m) => m.id);
-      setOrderedIds(partitionDueFirst(base, medById, selectedDate));
+      setOrderedIds(sortByDisplayOrder(medications).map((m) => m.id));
       showError('Could not save order. Please try again.');
     } finally {
       setSavingOrder(false);
     }
+  };
+
+  const toggleSection = (id: TrackerSectionId) => {
+    setCollapsedSections((prev) => ({ ...prev, [id]: !prev[id] }));
   };
 
   const formatResumesOn = (med: Pick<MedicationWithSlots, 'pause_end_date'>): string | null => {
@@ -449,11 +463,14 @@ export default function MedTable({
       hour12: true,
     });
 
-  const reorderHandle = (medId: string, index: number) => {
+  const reorderHandle = (medId: string) => {
     const displayIds = sortedMedications.map((m) => m.id);
-    const atSectionTop = index === 0 || index === dueCount;
-    const atSectionBottom =
-      index === sortedMedications.length - 1 || index === dueCount - 1;
+    const sectionMeds =
+      sections.find((section) => section.medications.some((med) => med.id === medId))
+        ?.medications ?? [];
+    const sectionIndex = sectionMeds.findIndex((med) => med.id === medId);
+    const atSectionTop = sectionIndex <= 0;
+    const atSectionBottom = sectionIndex === sectionMeds.length - 1;
 
     return (
     <div className="flex items-center gap-0.5 shrink-0">
@@ -479,7 +496,7 @@ export default function MedTable({
           className="p-1.5 sm:p-1 rounded-lg text-slate-600 hover:bg-slate-200 disabled:opacity-30 touch-manipulation"
           disabled={atSectionTop || savingOrder}
           onClick={() =>
-            void commitOrder(moveIdByDelta(displayIds, medId, -1, sameDueGroup))
+            void commitOrder(moveIdByDelta(displayIds, medId, -1, sameSection))
           }
           aria-label="Move up"
         >
@@ -490,7 +507,7 @@ export default function MedTable({
           className="p-1.5 sm:p-1 rounded-lg text-slate-600 hover:bg-slate-200 disabled:opacity-30 touch-manipulation"
           disabled={atSectionBottom || savingOrder}
           onClick={() =>
-            void commitOrder(moveIdByDelta(displayIds, medId, 1, sameDueGroup))
+            void commitOrder(moveIdByDelta(displayIds, medId, 1, sameSection))
           }
           aria-label="Move down"
         >
@@ -512,7 +529,7 @@ export default function MedTable({
             e.preventDefault();
             const fromId = e.dataTransfer.getData('text/plain') || draggingId;
             if (!fromId) return;
-            if (!sameDueGroup(fromId, medId)) {
+            if (!sameSection(fromId, medId)) {
               setDraggingId(null);
               return;
             }
@@ -616,7 +633,42 @@ export default function MedTable({
             </tr>
           </thead>
           <tbody>
-            {sortedMedications.map((med, index) => {
+            {sections.map((section) => {
+              const collapsed = collapsedSections[section.id];
+              return (
+                <Fragment key={section.id}>
+                  <tr>
+                    <td colSpan={6} className="border-b border-slate-200 bg-slate-50/90 p-0">
+                      <button
+                        type="button"
+                        onClick={() => toggleSection(section.id)}
+                        className={`flex w-full items-center justify-between gap-3 px-3 py-2 text-left touch-manipulation ${
+                          section.id === 'awaiting' ? 'bg-brand-50/80' : ''
+                        }`}
+                        aria-expanded={!collapsed}
+                      >
+                        <span
+                          className={`text-sm font-semibold ${
+                            section.id === 'awaiting' ? 'text-brand-900' : 'text-slate-800'
+                          }`}
+                        >
+                          {section.title}
+                        </span>
+                        <span className="inline-flex items-center gap-2">
+                          <span className="inline-flex min-w-6 items-center justify-center rounded-full bg-white px-2 py-0.5 text-xs font-semibold text-slate-700 ring-1 ring-slate-200">
+                            {section.medications.length}
+                          </span>
+                          {collapsed ? (
+                            <ChevronDown className="h-4 w-4 -rotate-90 text-slate-500" aria-hidden />
+                          ) : (
+                            <ChevronDown className="h-4 w-4 text-slate-500" aria-hidden />
+                          )}
+                        </span>
+                      </button>
+                    </td>
+                  </tr>
+                  {!collapsed &&
+                    section.medications.map((med) => {
               const due = isDue(med, selectedDate);
               const paused = isPaused(med, selectedDate);
               const resumesOn = paused ? formatResumesOn(med) : null;
@@ -737,6 +789,16 @@ export default function MedTable({
                   </td>
                   <td className="p-3 border-b border-slate-200">
                     {isFlexible ? 'Flexible' : med.when_text}
+                    {!due && !paused && (
+                      <span className="mt-0.5 block text-xs text-slate-500">
+                        Next due:{' '}
+                        {nextDueDate(med, selectedDate).toLocaleDateString(undefined, {
+                          weekday: 'short',
+                          month: 'short',
+                          day: 'numeric',
+                        })}
+                      </span>
+                    )}
                   </td>
                   <td className="p-3 border-b border-slate-200 text-sm text-gray-600">
                     {med.notes || '—'}
@@ -767,10 +829,13 @@ export default function MedTable({
                   `}
                 >
                   <td className="p-2 border-b border-slate-200 align-middle w-10">
-                    {reorderMode ? reorderHandle(med.id, index) : null}
+                    {reorderMode ? reorderHandle(med.id) : null}
                   </td>
                   {orderSides(controlsFirst, takenCell, middleCells, actionsCell)}
                 </tr>
+                    );
+                  })}
+                </Fragment>
               );
             })}
           </tbody>
@@ -794,7 +859,40 @@ export default function MedTable({
             </button>
           </div>
         )}
-        {sortedMedications.map((med, index) => {
+        {sections.map((section) => {
+          const collapsed = collapsedSections[section.id];
+          return (
+            <div key={section.id} className="space-y-2">
+              <button
+                type="button"
+                onClick={() => toggleSection(section.id)}
+                className={`flex w-full items-center justify-between gap-3 rounded-xl border px-3 py-2 text-left touch-manipulation ${
+                  section.id === 'awaiting'
+                    ? 'border-brand-200 bg-brand-50/90'
+                    : 'border-slate-200 bg-slate-50/90'
+                }`}
+                aria-expanded={!collapsed}
+              >
+                <span
+                  className={`text-sm font-semibold ${
+                    section.id === 'awaiting' ? 'text-brand-900' : 'text-slate-800'
+                  }`}
+                >
+                  {section.title}
+                </span>
+                <span className="inline-flex items-center gap-2">
+                  <span className="inline-flex min-w-6 items-center justify-center rounded-full bg-white px-2 py-0.5 text-xs font-semibold text-slate-700 ring-1 ring-slate-200">
+                    {section.medications.length}
+                  </span>
+                  {collapsed ? (
+                    <ChevronDown className="h-4 w-4 -rotate-90 text-slate-500" aria-hidden />
+                  ) : (
+                    <ChevronDown className="h-4 w-4 text-slate-500" aria-hidden />
+                  )}
+                </span>
+              </button>
+              {!collapsed &&
+                section.medications.map((med) => {
           const due = isDue(med, selectedDate);
           const paused = isPaused(med, selectedDate);
           const resumesOn = paused ? formatResumesOn(med) : null;
@@ -880,6 +978,16 @@ export default function MedTable({
               </div>
               <div className="text-xs text-gray-600 mb-1">
                 {isFlexible ? 'Flexible' : med.when_text}
+                {!due && !paused && (
+                  <span className="mt-0.5 block text-[11px] text-slate-500">
+                    Next due:{' '}
+                    {nextDueDate(med, selectedDate).toLocaleDateString(undefined, {
+                      weekday: 'short',
+                      month: 'short',
+                      day: 'numeric',
+                    })}
+                  </span>
+                )}
               </div>
               {notTakenRecorded && slotDose?.notTakenReason && (
                 <div className="text-xs text-gray-700 mb-1 font-medium">
@@ -944,11 +1052,14 @@ export default function MedTable({
               `}
             >
               <div className="flex items-start gap-2">
-                {reorderMode && reorderHandle(med.id, index)}
+                {reorderMode && reorderHandle(med.id)}
                 <div className="flex min-w-0 flex-1 items-start gap-3">
                   {orderSides(controlsFirst, takenControl, middle, actions)}
                 </div>
               </div>
+            </div>
+                );
+              })}
             </div>
           );
         })}
