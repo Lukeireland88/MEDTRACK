@@ -8,7 +8,7 @@ export type UnrecordedDoseRow = {
   doseDate: string;
   medicationId: string;
   medicationName: string;
-  kind: 'slot' | 'flexible';
+  kind: 'slot';
   detail: string;
 };
 
@@ -41,27 +41,23 @@ export function noonLocalIso(dateKey: string): string {
 }
 
 /**
- * Infer doses that were due but never marked taken / not taken (time slots),
- * and flexible meds with zero logs on past due days.
+ * Infer time-slot doses that were due but never marked taken / not taken.
+ * Flexible medications are as-needed logs: a day with no recorded dose is not
+ * treated as unrecorded.
  */
 export function inferUnrecordedDoseRows(args: {
   from: string;
   toEffective: string;
-  todayLocal: string;
   medications: MedForInference[];
   /** Keys: `${medication_id}|${time_slot_id}|${dose_date}` */
   recordedSlotKeys: Set<string>;
-  /** Keys: `${medication_id}|${dose_date}` → count of flexible dose events */
-  flexibleDoseCounts: Map<string, number>;
   medicationFilterIds: string[];
 }): UnrecordedDoseRow[] {
   const {
     from,
     toEffective,
-    todayLocal,
     medications,
     recordedSlotKeys,
-    flexibleDoseCounts,
     medicationFilterIds,
   } = args;
 
@@ -73,30 +69,13 @@ export function inferUnrecordedDoseRows(args: {
 
   for (const dateKey of eachLocalDateKey(from, toEffective)) {
     const dateObj = fromDateInputValue(dateKey);
-    const isPast = dateKey < todayLocal;
 
     for (const med of medications) {
       if (filter && !filter.has(med.id)) continue;
+      if (med.dosing_mode === 'flexible_daily') continue;
       if (med.start_date && med.start_date > dateKey) continue;
       if (med.end_date && med.end_date < dateKey) continue;
       if (!isDue(med, dateObj)) continue;
-
-      if (med.dosing_mode === 'flexible_daily') {
-        // v1: past days only (avoid midday noise on today)
-        if (!isPast) continue;
-        const count = flexibleDoseCounts.get(`${med.id}|${dateKey}`) ?? 0;
-        if (count > 0) continue;
-        rows.push({
-          id: `unrec-flex-${med.id}-${dateKey}`,
-          at: noonLocalIso(dateKey),
-          doseDate: dateKey,
-          medicationId: med.id,
-          medicationName: med.name,
-          kind: 'flexible',
-          detail: 'Flexible · Not recorded',
-        });
-        continue;
-      }
 
       // Today included: all due sessions show as Not recorded until logged
       // (no wait for session default_after_hour).

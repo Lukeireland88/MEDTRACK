@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { ClipboardList, Plus, NotebookPen, Pill, Settings } from 'lucide-react';
 import { supabase } from '../lib/supabase';
@@ -25,6 +25,12 @@ import DateNav from '../components/DateNav';
 import TimeSlotPicker from '../components/TimeSlotPicker';
 import MedTable from '../components/MedTable';
 import Notices from '../components/Notices';
+import ScheduledDoseProgressSummary from '../components/ScheduledDoseProgressSummary';
+import {
+  scheduledDoseKey,
+  outstandingRecordingsBySession,
+  summarizeScheduledDoseProgress,
+} from '../utils/scheduledDoseProgress';
 import AddMedicationModal, { MedicationFormData } from '../components/AddMedicationModal';
 import MedicationHistoryModal from '../components/MedicationHistoryModal';
 import AuthModal from '../components/AuthModal';
@@ -56,9 +62,42 @@ export default function TrackerPage() {
   const [slotDefinitions, setSlotDefinitions] = useState<TimeSlot[]>([]);
   const [selectedTimeSlotId, setSelectedTimeSlotId] = useState<string>('');
   const [medications, setMedications] = useState<MedicationWithSlots[]>([]);
-  const [slotDoseByMedId, setSlotDoseByMedId] = useState<Record<string, SlotDoseState>>({});
+  const [dayMedications, setDayMedications] = useState<MedicationWithSlots[]>([]);
+  const [daySlotDoses, setDaySlotDoses] = useState<Record<string, SlotDoseState>>({});
+  const daySlotDoseRef = useRef(daySlotDoses);
+  daySlotDoseRef.current = daySlotDoses;
+  const selectedSlotId =
+    slotDefinitions.find((slot) => slot.name === selectedTimeSlot)?.id ?? selectedTimeSlotId;
+  const slotDoseByMedId = useMemo(() => {
+    const map: Record<string, SlotDoseState> = {};
+    if (!selectedSlotId) return map;
+    for (const [key, state] of Object.entries(daySlotDoses)) {
+      const sep = key.lastIndexOf('|');
+      if (sep < 0) continue;
+      if (key.slice(sep + 1) !== selectedSlotId) continue;
+      map[key.slice(0, sep)] = state;
+    }
+    return map;
+  }, [daySlotDoses, selectedSlotId]);
   const slotDoseRef = useRef(slotDoseByMedId);
   slotDoseRef.current = slotDoseByMedId;
+  const slotIdByName = useMemo(() => {
+    const map: Record<string, string> = {};
+    slotDefinitions.forEach((slot) => {
+      map[slot.name] = slot.id;
+    });
+    return map;
+  }, [slotDefinitions]);
+  const scheduledProgress = useMemo(
+    () =>
+      summarizeScheduledDoseProgress({
+        medications: dayMedications,
+        selectedDate,
+        slotIdByName,
+        daySlotDoses,
+      }),
+    [dayMedications, selectedDate, slotIdByName, daySlotDoses]
+  );
   /** Bumped on an optimistic dose toggle so an in-flight status reload cannot paint over it. */
   const doseStatusEpoch = useRef(0);
   const doseWriteChain = useRef<Record<string, Promise<void>>>({});
@@ -81,6 +120,17 @@ export default function TrackerPage() {
   const [historyDosingMode, setHistoryDosingMode] = useState<DosingMode>('time_slots');
   const [reorderMode, setReorderMode] = useState(false);
   const [availableTimeSlots, setAvailableTimeSlots] = useState<string[]>([]);
+  const outstandingBySession = useMemo(
+    () =>
+      outstandingRecordingsBySession({
+        medications: dayMedications,
+        selectedDate,
+        sessionNames: availableTimeSlots,
+        slotIdByName,
+        daySlotDoses,
+      }),
+    [dayMedications, selectedDate, availableTimeSlots, slotIdByName, daySlotDoses]
+  );
   const [addLogPickerOpen, setAddLogPickerOpen] = useState(false);
   const [logSeizureOpen, setLogSeizureOpen] = useState(false);
   const [addEventOpen, setAddEventOpen] = useState(false);
@@ -124,7 +174,8 @@ export default function TrackerPage() {
   useEffect(() => {
     if (!user) {
       setMedications([]);
-      setSlotDoseByMedId({});
+      setDayMedications([]);
+      setDaySlotDoses({});
       setFlexibleDoseEvents({});
       setAvailableTimeSlots([]);
       setLoading(false);
@@ -141,38 +192,32 @@ export default function TrackerPage() {
       epochAtStart === doseStatusEpoch.current && viewKeyAtStart === trackerViewKeyRef.current;
 
     try {
-      const { data: timeSlot } = await supabase
-        .from('time_slots')
-        .select('id')
-        .eq('name', selectedTimeSlot)
-        .maybeSingle();
-
-      if (!stillCurrent()) return;
-
-      if (!timeSlot) {
-        setSlotDoseByMedId({});
-        return;
-      }
-
       const dateString = toLocalDateKey(selectedDate);
 
       const { data: dosesTaken } = await supabase
         .from('doses_taken')
-        .select('medication_id, taken, not_taken_reason')
-        .eq('time_slot_id', timeSlot.id)
+        .select('medication_id, time_slot_id, taken, not_taken_reason')
         .eq('dose_date', dateString);
 
       if (!stillCurrent()) return;
 
       const statusMap: Record<string, SlotDoseState> = {};
-      dosesTaken?.forEach((dose: { medication_id: string; taken: boolean; not_taken_reason: string | null }) => {
-        statusMap[dose.medication_id] = {
-          taken: dose.taken,
-          notTakenReason: dose.not_taken_reason ?? null,
-        };
-      });
+      dosesTaken?.forEach(
+        (dose: {
+          medication_id: string;
+          time_slot_id: string;
+          taken: boolean;
+          not_taken_reason: string | null;
+        }) => {
+          statusMap[scheduledDoseKey(dose.medication_id, dose.time_slot_id)] = {
+            taken: dose.taken,
+            notTakenReason: dose.not_taken_reason ?? null,
+          };
+        }
+      );
 
-      setSlotDoseByMedId(statusMap);
+      daySlotDoseRef.current = statusMap;
+      setDaySlotDoses(statusMap);
     } catch (error) {
       console.error('Error loading taken status:', error);
       if (!stillCurrent()) return;
@@ -193,6 +238,7 @@ export default function TrackerPage() {
       if (medsError) {
         console.error('Error loading medications:', medsError);
         setMedications([]);
+        setDayMedications([]);
         setFlexibleDoseEvents({});
         setLoadError('Could not load medications. Please try again.');
         if (!opts?.silent) setLoading(false);
@@ -201,6 +247,7 @@ export default function TrackerPage() {
 
       if (!allMeds || allMeds.length === 0) {
         setMedications([]);
+        setDayMedications([]);
         setAvailableTimeSlots([]);
         setFlexibleDoseEvents({});
         if (!opts?.silent) setLoading(false);
@@ -359,6 +406,7 @@ export default function TrackerPage() {
         return med.time_slot_names.includes(selectedTimeSlot);
       });
 
+      setDayMedications(allMedsWithSlots);
       setMedications(medsForSelectedSlot);
 
       const flexibleIds = allMedsWithSlots
@@ -413,34 +461,39 @@ export default function TrackerPage() {
     const dateString = toLocalDateKey(selectedDate);
     const knownTimeSlotId =
       slotDefinitions.find((slot) => slot.name === selectedTimeSlot)?.id ?? '';
-    const previous = slotDoseRef.current[medId];
+    const doseKey = knownTimeSlotId ? scheduledDoseKey(medId, knownTimeSlotId) : '';
+    const previous = doseKey ? daySlotDoseRef.current[doseKey] : slotDoseRef.current[medId];
     const newTakenValue = previous?.taken !== true;
     const generation = (doseWriteGeneration.current[medId] ?? 0) + 1;
     doseWriteGeneration.current[medId] = generation;
     doseStatusEpoch.current += 1;
 
-    const nextDoses = { ...slotDoseRef.current };
-    if (newTakenValue) {
-      nextDoses[medId] = { taken: true, notTakenReason: null };
-    } else {
-      delete nextDoses[medId];
+    if (doseKey) {
+      const nextDayDoses = { ...daySlotDoseRef.current };
+      if (newTakenValue) {
+        nextDayDoses[doseKey] = { taken: true, notTakenReason: null };
+      } else {
+        delete nextDayDoses[doseKey];
+      }
+      daySlotDoseRef.current = nextDayDoses;
+      setDaySlotDoses(nextDayDoses);
     }
-    slotDoseRef.current = nextDoses;
-    setSlotDoseByMedId(nextDoses);
 
     const revert = () => {
       if (doseWriteGeneration.current[medId] !== generation) return;
       if (trackerViewKeyRef.current !== viewKey) return;
-      const current = slotDoseRef.current;
+      if (!doseKey) return;
+      const current = daySlotDoseRef.current;
+      const currentState = current[doseKey];
       const stillOptimistic = newTakenValue
-        ? current[medId]?.taken === true && (current[medId]?.notTakenReason ?? null) === null
-        : current[medId] === undefined;
+        ? currentState?.taken === true && (currentState?.notTakenReason ?? null) === null
+        : currentState === undefined;
       if (!stillOptimistic) return;
       const restored = { ...current };
-      if (previous) restored[medId] = previous;
-      else delete restored[medId];
-      slotDoseRef.current = restored;
-      setSlotDoseByMedId(restored);
+      if (previous) restored[doseKey] = previous;
+      else delete restored[doseKey];
+      daySlotDoseRef.current = restored;
+      setDaySlotDoses(restored);
     };
 
     const persist = async () => {
@@ -571,10 +624,13 @@ export default function TrackerPage() {
       });
       if (logError) throw logError;
 
-      setSlotDoseByMedId((prev) => ({
-        ...prev,
-        [medId]: { taken: false, notTakenReason: reason },
-      }));
+      const doseKey = scheduledDoseKey(medId, timeSlot.id);
+      const nextDayDoses = {
+        ...daySlotDoseRef.current,
+        [doseKey]: { taken: false, notTakenReason: reason },
+      };
+      daySlotDoseRef.current = nextDayDoses;
+      setDaySlotDoses(nextDayDoses);
     } catch (error) {
       console.error('Error marking not taken:', error);
       showError('Failed to save. Please try again.');
@@ -1017,6 +1073,15 @@ export default function TrackerPage() {
           <DateNav selectedDate={selectedDate} onDateChange={setSelectedDate} />
         </header>
 
+        <ScheduledDoseProgressSummary
+          progress={scheduledProgress}
+          dateLabel={selectedDate.toLocaleDateString(undefined, {
+            weekday: 'short',
+            month: 'short',
+            day: 'numeric',
+          })}
+        />
+
         {loadError && (
           <div
             className="mb-3 shrink-0 rounded-xl border border-rose-200 bg-rose-50 px-3 py-2.5 text-sm text-rose-900 flex flex-wrap items-center justify-between gap-2"
@@ -1039,6 +1104,7 @@ export default function TrackerPage() {
               selectedTimeSlot={selectedTimeSlot}
               onTimeSlotChange={setSelectedTimeSlot}
               availableTimeSlots={availableTimeSlots}
+              outstandingBySession={outstandingBySession}
               reorderMode={reorderMode}
               onToggleReorder={() => setReorderMode((v) => !v)}
             />

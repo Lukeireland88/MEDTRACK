@@ -6,8 +6,13 @@ import { supabase } from '../lib/supabase';
 import { useAuth } from '../contexts/AuthContext';
 import { usePageBackgroundProps } from '../contexts/PreferencesContext';
 import { useToast } from '../contexts/ToastContext';
-import { toDateInputValue, toLocalDateKey, toLocalDateOnly } from '../utils/dateUtils';
+import { last7DaysRange, toDateInputValue, toLocalDateKey, toLocalDateOnly } from '../utils/dateUtils';
 import { inferUnrecordedDoseRows } from '../utils/inferUnrecordedDoses';
+import {
+  buildFlexibleTargetProgressRows,
+  type FlexibleTargetProgressRow,
+  type FlexibleTargetStatus,
+} from '../utils/flexibleTargetProgress';
 import EditTimelineEventModal, { EditTimelineEventInitial } from '../components/EditTimelineEventModal';
 import AuthModal from '../components/AuthModal';
 
@@ -153,6 +158,17 @@ function variantAccentBarClass(v: HistoryEventVariant): string {
   }
 }
 
+function targetProgressBadge(status: FlexibleTargetStatus): { label: string; className: string } {
+  switch (status) {
+    case 'below':
+      return { label: 'Below target', className: 'bg-slate-200 text-slate-800 ring-1 ring-slate-300/80' };
+    case 'met':
+      return { label: 'Target met', className: 'bg-emerald-100 text-emerald-900 ring-1 ring-emerald-200/80' };
+    case 'above':
+      return { label: 'Above target', className: 'bg-brand-100 text-brand-900 ring-1 ring-brand-200/80' };
+  }
+}
+
 function variantBadge(v: HistoryEventVariant): { label: string; className: string } {
   switch (v) {
     case 'slot_taken':
@@ -193,13 +209,6 @@ function todayRange(): { from: string; to: string } {
   return { from: v, to: v };
 }
 
-function last7DaysRange(): { from: string; to: string } {
-  const end = toLocalDateOnly(new Date());
-  const start = new Date(end);
-  start.setDate(start.getDate() - 7);
-  return { from: toDateInputValue(start), to: toDateInputValue(end) };
-}
-
 function isValidDateKey(v: string | null): v is string {
   return !!v && /^\d{4}-\d{2}-\d{2}$/.test(v);
 }
@@ -227,8 +236,16 @@ export default function HistoryReportPage() {
   }, [trackerDate]);
   const [medications, setMedications] = useState<{ id: string; name: string }[]>([]);
   const [rows, setRows] = useState<UnifiedRow[]>([]);
+  const [targetProgress, setTargetProgress] = useState<FlexibleTargetProgressRow[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadedQueryKey, setLoadedQueryKey] = useState<string | null>(null);
+  const loadRequestIdRef = useRef(0);
   const [error, setError] = useState<string | null>(null);
+  const queryKey = useMemo(
+    () => `${dateFrom}|${dateTo}|${[...medicationIds].sort().join(',')}`,
+    [dateFrom, dateTo, medicationIds]
+  );
+  const resultsLoading = Boolean(user) && (loading || loadedQueryKey !== queryKey);
   const [medPickerOpen, setMedPickerOpen] = useState(false);
   const medTriggerRef = useRef<HTMLButtonElement | null>(null);
   const medPopoverRef = useRef<HTMLDivElement | null>(null);
@@ -308,8 +325,12 @@ export default function HistoryReportPage() {
   }, [medPickerOpen]);
 
   const loadReport = useCallback(async () => {
+    const requestId = ++loadRequestIdRef.current;
+    const requestKey = queryKey;
     if (!user) {
       setRows([]);
+      setTargetProgress([]);
+      setLoadedQueryKey(null);
       setLoading(false);
       setError(null);
       return;
@@ -476,12 +497,14 @@ export default function HistoryReportPage() {
         });
       });
 
-      // Infer due doses that were never marked taken / not taken (and flexible with zero logs).
+      // Infer due time-slot doses that were never marked taken / not taken.
+      // Flexible meds are as-needed logs; missing doses are not treated as unrecorded.
+      let nextTargetProgress: FlexibleTargetProgressRow[] = [];
       if (from <= toEffective) {
         const { data: allMeds, error: medsErr } = await supabase
           .from('medications')
           .select(
-            'id, name, schedule_type, days_of_week, start_date, interval_days, pause_start_date, pause_end_date, end_date, dosing_mode, active'
+            'id, name, schedule_type, days_of_week, start_date, interval_days, pause_start_date, pause_end_date, end_date, dosing_mode, target_doses_per_day, active'
           )
           .eq('active', true);
         if (medsErr) throw medsErr;
@@ -562,15 +585,23 @@ export default function HistoryReportPage() {
             ((m.dosing_mode as string) ?? 'time_slots') === 'flexible_daily'
               ? ('flexible_daily' as const)
               : ('time_slots' as const),
+          target_doses_per_day:
+            m.target_doses_per_day != null ? Number(m.target_doses_per_day) : null,
           slots: slotsByMed.get(m.id as string) ?? [],
         }));
 
         const unrecorded = inferUnrecordedDoseRows({
           from,
           toEffective,
-          todayLocal,
           medications: medsForInference,
           recordedSlotKeys,
+          medicationFilterIds: medicationIds,
+        });
+
+        nextTargetProgress = buildFlexibleTargetProgressRows({
+          from,
+          toEffective,
+          medications: medsForInference,
           flexibleDoseCounts,
           medicationFilterIds: medicationIds,
         });
@@ -596,15 +627,21 @@ export default function HistoryReportPage() {
         if (aUnrec !== bUnrec) return aUnrec - bUnrec;
         return new Date(b.at).getTime() - new Date(a.at).getTime();
       });
+      if (requestId !== loadRequestIdRef.current) return;
       setRows(unified);
+      setTargetProgress(nextTargetProgress);
+      setLoadedQueryKey(requestKey);
     } catch (e: unknown) {
+      if (requestId !== loadRequestIdRef.current) return;
       console.error(e);
       setError('Could not load history. Check your connection and try again.');
       setRows([]);
+      setTargetProgress([]);
+      setLoadedQueryKey(requestKey);
     } finally {
-      setLoading(false);
+      if (requestId === loadRequestIdRef.current) setLoading(false);
     }
-  }, [user, dateFrom, dateTo, medicationIds]);
+  }, [user, dateFrom, dateTo, medicationIds, queryKey]);
 
   const saveEditedNote = useCallback(
     async (payload: {
@@ -717,8 +754,12 @@ export default function HistoryReportPage() {
     return rows.filter((r) => r.variant === eventFilter);
   }, [rows, eventFilter]);
 
+  const showTargetProgress = eventFilter === 'all' || eventFilter === 'flexible_dose';
+  const visibleTargetProgress = showTargetProgress ? targetProgress : [];
+  const canExport = filteredRows.length > 0 || visibleTargetProgress.length > 0;
+
   const exportFilteredCsv = () => {
-    if (filteredRows.length === 0) return;
+    if (!canExport) return;
 
     const from = dateFrom <= dateTo ? dateFrom : dateTo;
     const to = dateFrom <= dateTo ? dateTo : dateFrom;
@@ -735,7 +776,7 @@ export default function HistoryReportPage() {
       'Detail',
     ].map(csvQuote);
 
-    const dataLines = filteredRows.map((row) => {
+    const eventLines = filteredRows.map((row) => {
       const status = variantBadge(row.variant).label;
       const type =
         row.kind === 'flexible'
@@ -757,7 +798,20 @@ export default function HistoryReportPage() {
       ].join(',');
     });
 
-    const csv = `\ufeff${[header.join(','), ...dataLines].join('\r\n')}`;
+    const progressLines = visibleTargetProgress.map((row) =>
+      [
+        csvQuote(''),
+        csvQuote(''),
+        csvQuote(row.doseDate),
+        csvQuote(formatDoseDay(row.doseDate)),
+        csvQuote(row.medicationName),
+        csvQuote(targetProgressBadge(row.status).label),
+        csvQuote('Daily target'),
+        csvQuote(row.detail),
+      ].join(',')
+    );
+
+    const csv = `\ufeff${[header.join(','), ...eventLines, ...progressLines].join('\r\n')}`;
     downloadTextFile(filename, csv, 'text/csv;charset=utf-8;');
   };
 
@@ -1035,7 +1089,7 @@ export default function HistoryReportPage() {
                     <option value="timeline_event">Notes (visits/measurements)</option>
                   </select>
                   <p className="mt-1.5 min-h-[2.5rem] text-xs leading-snug text-gray-500">
-                    Slot doses, unrecorded doses, flexible doses, seizures, and notes.
+                    Slot doses, unrecorded slot doses, flexible doses, seizures, and notes. Daily targets appear with all events or flexible doses.
                   </p>
                 </div>
               </div>
@@ -1044,25 +1098,14 @@ export default function HistoryReportPage() {
         </div>
 
         <section className="overflow-hidden rounded-2xl surface-glass">
-          {loading ? (
+          {resultsLoading ? (
             <div className="p-8 text-center text-slate-500 text-sm animate-pulse">Loading…</div>
           ) : error ? (
             <div className="p-8 text-center text-red-700">{error}</div>
-          ) : rows.length === 0 ? (
+          ) : rows.length === 0 && visibleTargetProgress.length === 0 ? (
             <div className="p-8 text-center text-gray-500">
               No history in this range
               {medicationIds.length > 0 ? ' for the selected medication(s)' : ''}.
-            </div>
-          ) : filteredRows.length === 0 ? (
-            <div className="p-8 text-center text-gray-500 space-y-2">
-              <p>No events match the selected event type filter.</p>
-              <button
-                type="button"
-                onClick={() => setEventFilter('all')}
-                className="text-sm font-semibold text-brand-800 hover:text-brand-950"
-              >
-                Show all events
-              </button>
             </div>
           ) : (
             <>
@@ -1072,6 +1115,9 @@ export default function HistoryReportPage() {
                     {filteredRows.length} event{filteredRows.length !== 1 ? 's' : ''}
                     {eventFilter !== 'all' && rows.length !== filteredRows.length
                       ? ` (of ${rows.length})`
+                      : ''}
+                    {visibleTargetProgress.length > 0
+                      ? ` · ${visibleTargetProgress.length} daily target${visibleTargetProgress.length !== 1 ? 's' : ''}`
                       : ''}
                   </span>
                   <span className="text-gray-400 hidden sm:inline" aria-hidden>
@@ -1155,7 +1201,8 @@ export default function HistoryReportPage() {
                 <button
                   type="button"
                   onClick={exportFilteredCsv}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs sm:text-sm font-semibold rounded-lg border border-gray-300 bg-white text-gray-800 hover:bg-gray-50 shrink-0"
+                  disabled={!canExport}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs sm:text-sm font-semibold rounded-lg border border-gray-300 bg-white text-gray-800 hover:bg-gray-50 shrink-0 disabled:opacity-50 disabled:cursor-not-allowed"
                   title="Download visible rows as CSV (for your records or to share with a clinician)"
                 >
                   <Download className="w-4 h-4 shrink-0" aria-hidden />
@@ -1163,6 +1210,96 @@ export default function HistoryReportPage() {
                 </button>
               </div>
 
+              {visibleTargetProgress.length > 0 && (
+                <div className="border-b border-slate-200">
+                  <div className="px-3 py-3 sm:px-4">
+                    <h2 className="text-sm font-semibold text-gray-900">Daily target progress</h2>
+                    <p className="mt-0.5 text-xs text-gray-600">
+                      Logged doses compared with the daily goal. This is separate from individual dose history.
+                    </p>
+                  </div>
+                  <ul className="lg:hidden divide-y divide-gray-100">
+                    {visibleTargetProgress.map((row) => {
+                      const badge = targetProgressBadge(row.status);
+                      return (
+                        <li key={row.id} className="flex min-h-0 text-sm bg-brand-50/70">
+                          <div className="w-1 shrink-0 self-stretch bg-brand-500" aria-hidden />
+                          <div className="flex-1 min-w-0 pr-4 py-3 pl-3">
+                            <div className="flex flex-wrap items-center gap-2 mb-1">
+                              <span
+                                className={`text-[11px] font-bold uppercase tracking-wide px-2 py-0.5 rounded-full ${badge.className}`}
+                              >
+                                {badge.label}
+                              </span>
+                            </div>
+                            <p className="font-semibold text-gray-900 break-words">{row.medicationName}</p>
+                            <p className="text-gray-600 mt-1">{formatDoseDay(row.doseDate)}</p>
+                            <p className="text-gray-700 mt-2">{row.detail}</p>
+                          </div>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                  <div className="hidden lg:block overflow-x-auto">
+                    <table className="w-full border-collapse min-w-0 table-fixed">
+                      <thead>
+                        <tr className="bg-gray-50 text-left text-xs sm:text-sm text-gray-600 border-b border-gray-200">
+                          <th className="p-3 font-semibold">Dose day</th>
+                          <th className="p-3 font-semibold">Medication</th>
+                          <th className="p-3 font-semibold">Status</th>
+                          <th className="p-3 font-semibold">Progress</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {visibleTargetProgress.map((row) => {
+                          const badge = targetProgressBadge(row.status);
+                          return (
+                            <tr
+                              key={row.id}
+                              className="border-b border-gray-100 text-sm bg-brand-50/90 shadow-[inset_4px_0_0_0_rgb(59,130,246)]"
+                            >
+                              <td className="p-3 pl-4 align-top text-gray-900 whitespace-nowrap">
+                                {formatDoseDay(row.doseDate)}
+                              </td>
+                              <td className="p-3 align-top font-medium text-gray-900 break-words">
+                                {row.medicationName}
+                              </td>
+                              <td className="p-3 align-top">
+                                <span
+                                  className={`inline-block text-xs font-semibold px-2 py-1 rounded-full ${badge.className}`}
+                                >
+                                  {badge.label}
+                                </span>
+                              </td>
+                              <td className="p-3 align-top text-gray-700">{row.detail}</td>
+                            </tr>
+                          );
+                        })}
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              )}
+
+              {filteredRows.length === 0 ? (
+                <div className="p-8 text-center text-gray-500 space-y-2">
+                  <p>
+                    {rows.length === 0
+                      ? 'No individual dose events in this range.'
+                      : 'No events match the selected event type filter.'}
+                  </p>
+                  {rows.length > 0 && (
+                    <button
+                      type="button"
+                      onClick={() => setEventFilter('all')}
+                      className="text-sm font-semibold text-brand-800 hover:text-brand-950"
+                    >
+                      Show all events
+                    </button>
+                  )}
+                </div>
+              ) : (
+                <>
               {/* Mobile: stacked cards — no horizontal scroll */}
               <ul className="lg:hidden divide-y divide-gray-100">
                 {filteredRows.map((row) => {
@@ -1292,6 +1429,8 @@ export default function HistoryReportPage() {
                   </tbody>
                 </table>
               </div>
+                </>
+              )}
             </>
           )}
         </section>

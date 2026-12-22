@@ -15,6 +15,17 @@ export function toLocalDateKey(date: Date): string {
 }
 
 /**
+ * Inclusive local calendar range for "Last 7 days": today plus the previous six days.
+ * Uses the user's local timezone (not UTC).
+ */
+export function last7DaysRange(now: Date = new Date()): { from: string; to: string } {
+  const end = toLocalDateOnly(now);
+  const start = new Date(end);
+  start.setDate(start.getDate() - 6);
+  return { from: toDateInputValue(start), to: toDateInputValue(end) };
+}
+
+/**
  * Normalize a Postgres `date` or ISO timestamp string from the API to `YYYY-MM-DD`
  * so inserts and comparisons match `<input type="date" />` values.
  */

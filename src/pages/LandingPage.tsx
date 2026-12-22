@@ -125,9 +125,19 @@ export default function LandingPage({ onSignIn, onCreateAccount }: LandingPagePr
                     </div>
                   </div>
 
-                  <div className="flex items-center justify-between rounded-t-xl border border-slate-200 bg-white px-3 py-2.5 text-sm font-semibold text-slate-800">
-                    <span>Showing: Morning</span>
-                    <ChevronDown className="h-4 w-4 text-slate-500" aria-hidden />
+                  <div className="flex gap-1.5 overflow-x-auto rounded-t-xl border border-slate-200 bg-white px-2 py-2">
+                    <span className="inline-flex items-center gap-1.5 rounded-xl border border-brand-600 bg-brand-50 px-2.5 py-1.5 text-sm font-semibold text-brand-800">
+                      Morning
+                      <span className="inline-flex min-w-[1.25rem] items-center justify-center rounded-full bg-brand-600 px-1.5 py-0.5 text-[11px] font-bold leading-none text-white">
+                        1
+                      </span>
+                    </span>
+                    <span className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-2.5 py-1.5 text-sm font-semibold text-slate-800">
+                      Evening
+                      <span className="inline-flex min-w-[1.25rem] items-center justify-center rounded-full bg-slate-200 px-1.5 py-0.5 text-[11px] font-bold leading-none text-slate-600">
+                        0
+                      </span>
+                    </span>
                   </div>
 
                   <div className="space-y-2 rounded-b-xl border-x border-b border-slate-200 bg-white/60 p-2">
