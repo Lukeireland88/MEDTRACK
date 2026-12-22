@@ -981,10 +981,10 @@ export default function HistoryReportPage() {
           onConfirm={saveEditedNote}
         />
         <AuthModal isOpen={authModalOpen} onClose={() => setAuthModalOpen(false)} />
-        <header className="shrink-0 pb-4 pt-[max(0.75rem,env(safe-area-inset-top))] sm:pb-6 sm:pt-6 lg:pb-3 lg:pt-3">
+        <header className="shrink-0 pb-2 pt-[max(0.5rem,env(safe-area-inset-top))] sm:pb-4 sm:pt-6 lg:pb-3 lg:pt-3">
           <Link
             to="/"
-            className={`app-page-link mb-3 items-center gap-2 text-sm font-semibold transition-colors ${
+            className={`app-page-link mb-2 items-center gap-2 text-sm font-semibold transition-colors sm:mb-3 ${
               user ? 'hidden lg:inline-flex' : 'inline-flex'
             }`}
           >
@@ -992,19 +992,19 @@ export default function HistoryReportPage() {
             Back to tracker
           </Link>
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-            <div className="flex items-start gap-3 min-w-0">
+            <div className="flex items-center gap-2.5 min-w-0 sm:items-start sm:gap-3">
               <div
-                className="flex h-11 w-11 sm:h-12 sm:w-12 lg:h-9 lg:w-9 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-brand-500 via-brand-600 to-brand-800 text-white shadow-brand-sm"
+                className="flex h-9 w-9 sm:h-12 sm:w-12 lg:h-9 lg:w-9 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-brand-500 via-brand-600 to-brand-800 text-white shadow-brand-sm"
                 aria-hidden
               >
-                <ClipboardList className="h-6 w-6 sm:h-7 sm:w-7 lg:h-5 lg:w-5" strokeWidth={2} />
+                <ClipboardList className="h-5 w-5 sm:h-7 sm:w-7 lg:h-5 lg:w-5" strokeWidth={2} />
               </div>
               <div className="min-w-0">
-                <h1 className="app-page-title text-2xl sm:text-3xl lg:text-2xl font-bold tracking-tight">History report</h1>
+                <h1 className="app-page-title text-xl sm:text-3xl lg:text-2xl font-bold tracking-tight">History report</h1>
               </div>
             </div>
           </div>
-          <p className="app-page-muted text-sm mt-2 max-w-2xl">
+          <p className="app-page-muted mt-2 hidden max-w-2xl text-sm sm:block">
             Scheduled sessions, taken and not-taken records, pending doses, flexible logs, and timestamped events in one
             place. Filter by date, medication, and event type.
           </p>
@@ -1039,11 +1039,11 @@ export default function HistoryReportPage() {
         ) : (
           <>
         <div
-          className="mb-3 flex min-h-0 shrink flex-col overflow-y-auto overscroll-contain rounded-2xl surface-glass sm:mb-4"
+          className="mb-2 flex min-h-0 shrink flex-col overflow-y-auto overscroll-contain rounded-2xl surface-glass sm:mb-3"
         >
-          <div className="shrink-0 px-4 pb-4 pt-4 sm:px-5 sm:pt-5">
-            <p className="text-xs font-semibold text-gray-600 mb-2">Date range</p>
-            <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-end">
+          <div className="shrink-0 px-3 pb-2 pt-2.5 sm:px-5 sm:pb-3 sm:pt-4">
+            <p className="text-xs font-semibold text-gray-600 mb-1.5">Date range</p>
+            <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-end sm:gap-3">
               <div className="grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto sm:flex-wrap sm:gap-3 sm:items-end">
                 <div className="min-w-0">
                   <label htmlFor="hist-from" className="block text-xs font-semibold text-gray-600 mb-1">
@@ -1054,7 +1054,7 @@ export default function HistoryReportPage() {
                     type="date"
                     value={dateFrom}
                     onChange={(e) => setDateFrom(e.target.value)}
-                    className="w-full min-w-0 px-3 py-2 border border-gray-300 rounded-lg text-sm font-medium sm:min-w-[10.5rem]"
+                    className="w-full min-w-0 px-2.5 py-1.5 border border-gray-300 rounded-lg text-sm font-medium sm:min-w-[10.5rem] sm:px-3 sm:py-2"
                   />
                 </div>
                 <div className="min-w-0">
@@ -1066,29 +1066,29 @@ export default function HistoryReportPage() {
                     type="date"
                     value={dateTo}
                     onChange={(e) => setDateTo(e.target.value)}
-                    className="w-full min-w-0 px-3 py-2 border border-gray-300 rounded-lg text-sm font-medium sm:min-w-[10.5rem]"
+                    className="w-full min-w-0 px-2.5 py-1.5 border border-gray-300 rounded-lg text-sm font-medium sm:min-w-[10.5rem] sm:px-3 sm:py-2"
                   />
                 </div>
               </div>
-              <div className="flex flex-wrap gap-2 sm:ml-1">
+              <div className="flex flex-wrap gap-1.5 sm:ml-1 sm:gap-2">
                 <button
                   type="button"
                   onClick={setToday}
-                  className="px-3 py-2 border border-gray-300 rounded-lg text-sm font-semibold text-gray-800 hover:bg-gray-50 whitespace-nowrap"
+                  className="px-2.5 py-1.5 border border-gray-300 rounded-lg text-sm font-semibold text-gray-800 hover:bg-gray-50 whitespace-nowrap sm:px-3 sm:py-2"
                 >
                   Today
                 </button>
                 <button
                   type="button"
                   onClick={setYesterday}
-                  className="px-3 py-2 border border-gray-300 rounded-lg text-sm font-semibold text-gray-800 hover:bg-gray-50 whitespace-nowrap"
+                  className="px-2.5 py-1.5 border border-gray-300 rounded-lg text-sm font-semibold text-gray-800 hover:bg-gray-50 whitespace-nowrap sm:px-3 sm:py-2"
                 >
                   Yesterday
                 </button>
                 <button
                   type="button"
                   onClick={setLast7Days}
-                  className="px-3 py-2 border border-gray-300 rounded-lg text-sm font-semibold text-gray-800 hover:bg-gray-50 whitespace-nowrap"
+                  className="px-2.5 py-1.5 border border-gray-300 rounded-lg text-sm font-semibold text-gray-800 hover:bg-gray-50 whitespace-nowrap sm:px-3 sm:py-2"
                 >
                   Last 7 days
                 </button>
@@ -1099,7 +1099,7 @@ export default function HistoryReportPage() {
           <button
             type="button"
             onClick={() => setFiltersExpanded((v) => !v)}
-            className="flex w-full shrink-0 items-center justify-between gap-3 border-t border-gray-200 p-3 text-left hover:bg-gray-50 sm:p-4"
+            className="flex w-full shrink-0 items-center justify-between gap-3 border-t border-gray-200 px-3 py-2 text-left hover:bg-gray-50 sm:p-3"
             aria-expanded={filtersExpanded}
             aria-controls="history-detail-filters"
             id="history-detail-filters-toggle"
@@ -1107,7 +1107,7 @@ export default function HistoryReportPage() {
             <div className="min-w-0 flex-1">
               <div className="text-sm font-semibold text-gray-900">Filters</div>
               {!filtersExpanded && (
-                <p className="mt-1 line-clamp-2 text-xs text-gray-600">
+                <p className="mt-0.5 line-clamp-1 text-xs text-gray-600 sm:line-clamp-2">
                   <span className="font-medium text-gray-700">{medicationSummary}</span>
                   <span className="text-gray-400"> · </span>
                   {eventFilterSummary}
@@ -1265,7 +1265,7 @@ export default function HistoryReportPage() {
           )}
         </div>
 
-        <section className="mb-3 flex min-h-[16rem] flex-1 flex-col overflow-hidden rounded-2xl surface-glass sm:mb-4">
+        <section className="mb-2 flex min-h-[16rem] flex-1 flex-col overflow-hidden rounded-2xl surface-glass sm:mb-3">
           {resultsLoading ? (
             <div className="p-8 text-center text-slate-500 text-sm animate-pulse">Loading…</div>
           ) : error ? (
@@ -1277,9 +1277,9 @@ export default function HistoryReportPage() {
             </div>
           ) : (
             <>
-              <div className="shrink-0 px-3 py-2 border-b border-slate-200 bg-slate-50/90 flex flex-wrap items-center justify-between gap-2">
-                <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-600 min-w-0">
-                  <span>
+              <div className="shrink-0 border-b border-slate-200 bg-slate-50/90 px-2.5 py-1.5 sm:px-3 sm:py-2">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="min-w-0 truncate text-xs text-slate-600">
                     {filteredRows.length} event{filteredRows.length !== 1 ? 's' : ''}
                     {eventFilter !== 'all' && rows.length !== filteredRows.length
                       ? ` (of ${rows.length})`
@@ -1288,15 +1288,35 @@ export default function HistoryReportPage() {
                       ? ` · ${visibleTargetProgress.length} daily target${visibleTargetProgress.length !== 1 ? 's' : ''}`
                       : ''}
                   </span>
-                  <span className="text-gray-400 hidden sm:inline" aria-hidden>
-                    |
-                  </span>
-                  <div className="flex flex-wrap items-center gap-1 text-gray-500">
+                  <div className="flex shrink-0 items-center gap-1.5">
+                  <button
+                    type="button"
+                    onClick={exportFilteredCsv}
+                    disabled={!canExport}
+                    className="inline-flex items-center gap-1 px-2 py-1 text-xs font-semibold rounded-lg border border-gray-300 bg-white text-gray-800 hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed sm:gap-1.5 sm:px-3 sm:py-1.5 sm:text-sm"
+                    title="Download visible rows as CSV"
+                  >
+                    <Download className="w-3.5 h-3.5 shrink-0 sm:w-4 sm:h-4" aria-hidden />
+                    Export CSV
+                  </button>
+                  <button
+                    type="button"
+                    onClick={printFilteredPdf}
+                    disabled={!canExport}
+                    className="inline-flex items-center gap-1 px-2 py-1 text-xs font-semibold rounded-lg border border-gray-300 bg-white text-gray-800 hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed sm:gap-1.5 sm:px-3 sm:py-1.5 sm:text-sm"
+                    title="Print a PDF report of the visible rows on this device"
+                  >
+                    <Printer className="w-3.5 h-3.5 shrink-0 sm:w-4 sm:h-4" aria-hidden />
+                    Print PDF
+                  </button>
+                  </div>
+                </div>
+                <div className="mt-1 flex items-center gap-1 overflow-x-auto text-xs text-gray-500 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
                     <button
                       type="button"
                       onClick={() => toggleLegendFilter('slot_taken')}
                       aria-pressed={eventFilter === 'slot_taken'}
-                      className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md hover:bg-gray-200/70 ${
+                      className={`inline-flex shrink-0 items-center gap-1.5 px-2 py-0.5 rounded-md hover:bg-gray-200/70 ${
                         eventFilter === 'slot_taken' ? 'bg-gray-200/80 text-gray-900' : ''
                       }`}
                       title="Filter: Taken"
@@ -1308,7 +1328,7 @@ export default function HistoryReportPage() {
                       type="button"
                       onClick={() => toggleLegendFilter('slot_not_taken')}
                       aria-pressed={eventFilter === 'slot_not_taken'}
-                      className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md hover:bg-gray-200/70 ${
+                      className={`inline-flex shrink-0 items-center gap-1.5 px-2 py-0.5 rounded-md hover:bg-gray-200/70 ${
                         eventFilter === 'slot_not_taken' ? 'bg-gray-200/80 text-gray-900' : ''
                       }`}
                       title="Filter: Not taken"
@@ -1320,7 +1340,7 @@ export default function HistoryReportPage() {
                       type="button"
                       onClick={() => toggleLegendFilter('slot_pending')}
                       aria-pressed={eventFilter === 'slot_pending'}
-                      className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md hover:bg-gray-200/70 ${
+                      className={`inline-flex shrink-0 items-center gap-1.5 px-2 py-0.5 rounded-md hover:bg-gray-200/70 ${
                         eventFilter === 'slot_pending' ? 'bg-gray-200/80 text-gray-900' : ''
                       }`}
                       title="Filter: Pending"
@@ -1332,7 +1352,7 @@ export default function HistoryReportPage() {
                       type="button"
                       onClick={() => toggleLegendFilter('slot_unrecorded')}
                       aria-pressed={eventFilter === 'slot_unrecorded'}
-                      className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md hover:bg-gray-200/70 ${
+                      className={`inline-flex shrink-0 items-center gap-1.5 px-2 py-0.5 rounded-md hover:bg-gray-200/70 ${
                         eventFilter === 'slot_unrecorded' ? 'bg-gray-200/80 text-gray-900' : ''
                       }`}
                       title="Filter: Not recorded"
@@ -1344,7 +1364,7 @@ export default function HistoryReportPage() {
                       type="button"
                       onClick={() => toggleLegendFilter('flexible_dose')}
                       aria-pressed={eventFilter === 'flexible_dose'}
-                      className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md hover:bg-gray-200/70 ${
+                      className={`inline-flex shrink-0 items-center gap-1.5 px-2 py-0.5 rounded-md hover:bg-gray-200/70 ${
                         eventFilter === 'flexible_dose' ? 'bg-gray-200/80 text-gray-900' : ''
                       }`}
                       title="Filter: Flexible dose"
@@ -1356,7 +1376,7 @@ export default function HistoryReportPage() {
                       type="button"
                       onClick={() => toggleLegendFilter('seizure')}
                       aria-pressed={eventFilter === 'seizure'}
-                      className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md hover:bg-gray-200/70 ${
+                      className={`inline-flex shrink-0 items-center gap-1.5 px-2 py-0.5 rounded-md hover:bg-gray-200/70 ${
                         eventFilter === 'seizure' ? 'bg-gray-200/80 text-gray-900' : ''
                       }`}
                       title="Filter: Seizure"
@@ -1368,7 +1388,7 @@ export default function HistoryReportPage() {
                       type="button"
                       onClick={() => toggleLegendFilter('timeline_event')}
                       aria-pressed={eventFilter === 'timeline_event'}
-                      className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md hover:bg-gray-200/70 ${
+                      className={`inline-flex shrink-0 items-center gap-1.5 px-2 py-0.5 rounded-md hover:bg-gray-200/70 ${
                         eventFilter === 'timeline_event' ? 'bg-gray-200/80 text-gray-900' : ''
                       }`}
                       title="Filter: Notes"
@@ -1376,29 +1396,6 @@ export default function HistoryReportPage() {
                       <span className="inline-block w-2 h-2 rounded-full bg-amber-500" aria-hidden />
                       Notes
                     </button>
-                  </div>
-                </div>
-                <div className="flex flex-wrap items-center gap-2 shrink-0">
-                  <button
-                    type="button"
-                    onClick={exportFilteredCsv}
-                    disabled={!canExport}
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs sm:text-sm font-semibold rounded-lg border border-gray-300 bg-white text-gray-800 hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed"
-                    title="Download visible rows as CSV"
-                  >
-                    <Download className="w-4 h-4 shrink-0" aria-hidden />
-                    Export CSV
-                  </button>
-                  <button
-                    type="button"
-                    onClick={printFilteredPdf}
-                    disabled={!canExport}
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs sm:text-sm font-semibold rounded-lg border border-gray-300 bg-white text-gray-800 hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed"
-                    title="Print a PDF report of the visible rows on this device"
-                  >
-                    <Printer className="w-4 h-4 shrink-0" aria-hidden />
-                    Print PDF
-                  </button>
                 </div>
               </div>
 
@@ -1510,8 +1507,8 @@ export default function HistoryReportPage() {
                         className={`w-1 shrink-0 self-stretch ${variantAccentBarClass(row.variant)}`}
                         aria-hidden
                       />
-                      <div className="flex-1 min-w-0 pr-4 py-3 pl-3">
-                        <div className="flex flex-wrap items-center gap-2 mb-1">
+                      <div className="flex-1 min-w-0 pr-3 py-2 pl-3">
+                        <div className="flex flex-wrap items-center gap-2 mb-0.5">
                           <span
                             className={`text-[11px] font-bold uppercase tracking-wide px-2 py-0.5 rounded-full ${badge.className}`}
                           >
@@ -1540,28 +1537,24 @@ export default function HistoryReportPage() {
                           )}
                         </div>
                         <p className="font-semibold text-gray-900 break-words">{row.medicationName}</p>
-                        <p className="text-gray-600 mt-1">
+                        <p className="text-gray-600 mt-0.5">
                           <span className="font-medium text-gray-500">{historyDateCaption(row.kind)} </span>
                           {formatHistoryEventDate(row.kind, row.doseDate, row.sessionName)}
                         </p>
                         {row.kind === 'slot' && row.prescribedTimeLabel ? (
-                          <p className="text-gray-600 mt-1">
+                          <p className="text-gray-600 mt-0.5">
                             <span className="font-medium text-gray-500">Prescribed </span>
                             {row.prescribedTimeLabel}
                           </p>
                         ) : null}
-                        <p className="text-gray-600 mt-1">
-                          {row.recordedAt ? (
-                            <>
-                              <span className="font-medium text-gray-500">Recorded </span>
-                              {formatRecordingTime(row.recordedAt)}
-                            </>
-                          ) : (
-                            'No recording time'
-                          )}
-                        </p>
+                        {row.recordedAt ? (
+                          <p className="text-gray-600 mt-0.5">
+                            <span className="font-medium text-gray-500">Recorded </span>
+                            {formatRecordingTime(row.recordedAt)}
+                          </p>
+                        ) : null}
                         {supportingText && (
-                          <p className="text-gray-700 mt-2">{supportingText}</p>
+                          <p className="text-gray-700 mt-1">{supportingText}</p>
                         )}
                       </div>
                     </li>
