@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   HISTORY_REPORT_DISCLAIMER,
+  PENDING_DOSE_EXPLANATION,
   UNRECORDED_DOSE_EXPLANATION,
   buildHistoryPdfReportHtml,
   escapeHtml,
@@ -15,7 +16,7 @@ const sample = {
   iconUrl: '/icon-192.png',
   events: [
     {
-      doseDayLabel: 'Tue, 22 Dec 2026',
+      doseDayLabel: '22 December 2026 · Morning',
       medicationName: 'Morning tablet',
       sessionLabel: 'Morning',
       statusLabel: 'Taken',
@@ -25,7 +26,18 @@ const sample = {
       unrecorded: false,
     },
     {
-      doseDayLabel: 'Mon, 21 Dec 2026',
+      doseDayLabel: '22 December 2026 · Evening',
+      medicationName: 'Evening tablet',
+      sessionLabel: 'Evening',
+      statusLabel: 'Pending',
+      recordedAtLabel: 'No recording time',
+      notTakenReason: '',
+      notes: '',
+      unrecorded: false,
+      pending: true,
+    },
+    {
+      doseDayLabel: '21 December 2026 · Evening',
       medicationName: 'Evening tablet',
       sessionLabel: 'Evening',
       statusLabel: 'Not taken',
@@ -35,7 +47,7 @@ const sample = {
       unrecorded: false,
     },
     {
-      doseDayLabel: 'Sun, 20 Dec 2026',
+      doseDayLabel: '20 December 2026 · Night',
       medicationName: 'Night tablet',
       sessionLabel: 'Night',
       statusLabel: 'Not recorded',
@@ -45,7 +57,7 @@ const sample = {
       unrecorded: true,
     },
     {
-      doseDayLabel: 'Sun, 20 Dec 2026',
+      doseDayLabel: '20 December 2026',
       medicationName: 'General note',
       sessionLabel: '',
       statusLabel: 'Note',
@@ -90,6 +102,7 @@ describe('history PDF report', () => {
     expect(html).toContain('Morning tablet');
     expect(html).toContain('Morning');
     expect(html).toContain('Taken');
+    expect(html).toContain('22 December 2026 · Morning');
     expect(html).toContain('22 Dec 2026, 8:05 am');
     expect(html).toContain('Felt unwell');
     expect(html).toContain('Slept poorly');
@@ -111,10 +124,13 @@ describe('history PDF report', () => {
   it('does not present unrecorded doses as confirmed missed medication', () => {
     const html = buildHistoryPdfReportHtml(sample);
     expect(html).toContain('Not recorded');
+    expect(html).toContain('Pending');
     expect(html).toContain('No recording time');
     expect(html).toContain(UNRECORDED_DOSE_EXPLANATION);
+    expect(html).toContain(PENDING_DOSE_EXPLANATION);
     expect(html).not.toMatch(/>\s*Missed\s*</i);
     expect(html).not.toContain('2026-12-20T12:00:00');
+    expect(html).not.toContain('12:00 pm');
   });
 
   it('keeps the report on the device and does not load an external report service', () => {

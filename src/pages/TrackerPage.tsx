@@ -53,6 +53,7 @@ import {
   type DoseLimitViolation,
 } from '../utils/doseLimitUtils';
 import { medicationEditPath, rememberTrackerDate } from '../utils/appNav';
+import { isDue, isPaused } from '../utils/scheduleUtils';
 import { isMobileAppLayout } from '../hooks/useMobileAppLayout';
 import { deleteMedicationRecord, medicationToFormData, saveMedicationRecord } from '../utils/medicationRecords';
 import { saveSeizureRecord, saveTimelineEventRecord } from '../utils/observationRecords';
@@ -132,6 +133,8 @@ export default function TrackerPage() {
   const [historyMedicationId, setHistoryMedicationId] = useState<string>('');
   const [historyMedicationName, setHistoryMedicationName] = useState<string>('');
   const [historyDosingMode, setHistoryDosingMode] = useState<DosingMode>('time_slots');
+  const [historyPaused, setHistoryPaused] = useState(false);
+  const [historyDue, setHistoryDue] = useState(true);
   const [reorderMode, setReorderMode] = useState(false);
   const [availableTimeSlots, setAvailableTimeSlots] = useState<string[]>([]);
   const outstandingBySession = useMemo(
@@ -959,9 +962,12 @@ export default function TrackerPage() {
   };
 
   const handleShowHistory = (medId: string, medName: string, dosingMode: DosingMode = 'time_slots') => {
+    const med = medications.find((item) => item.id === medId) ?? dayMedications.find((item) => item.id === medId);
     setHistoryMedicationId(medId);
     setHistoryMedicationName(medName);
     setHistoryDosingMode(dosingMode);
+    setHistoryPaused(med ? isPaused(med, selectedDate) : false);
+    setHistoryDue(med ? isDue(med, selectedDate) : true);
     setHistoryModalOpen(true);
   };
 
@@ -1223,6 +1229,8 @@ export default function TrackerPage() {
         timeSlotId={selectedTimeSlotId}
         timeSlotName={selectedTimeSlot}
         doseDate={toLocalDateKey(selectedDate)}
+        paused={historyPaused}
+        due={historyDue}
       />
 
       <AuthModal
@@ -1251,6 +1259,9 @@ export default function TrackerPage() {
           markNotTakenMedId
             ? medications.find((m) => m.id === markNotTakenMedId)?.name ?? 'Medication'
             : ''
+        }
+        initialReason={
+          markNotTakenMedId ? slotDoseByMedId[markNotTakenMedId]?.notTakenReason ?? null : null
         }
         onClose={() => setMarkNotTakenMedId(null)}
         onConfirm={async (reason) => {

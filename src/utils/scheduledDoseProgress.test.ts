@@ -7,6 +7,7 @@ import {
 } from './scheduledDoseProgress';
 
 const selectedDate = new Date(2026, 11, 22);
+const now = new Date(2026, 11, 22, 9, 0, 0);
 
 function med(partial: Partial<MedicationWithSlots> & Pick<MedicationWithSlots, 'id' | 'name'>): MedicationWithSlots {
   return {
@@ -51,6 +52,7 @@ describe('summarizeScheduledDoseProgress', () => {
         selectedDate,
         slotIdByName,
         daySlotDoses,
+        now,
       })
     ).toEqual({
       scheduled: 3,
@@ -58,6 +60,28 @@ describe('summarizeScheduledDoseProgress', () => {
       taken: 1,
       notTaken: 1,
       awaiting: 1,
+      pending: 1,
+      notRecorded: 0,
+    });
+  });
+
+  it('treats unlogged doses on a past day as not recorded', () => {
+    expect(
+      summarizeScheduledDoseProgress({
+        medications: [med({ id: 'due', name: 'Due' })],
+        selectedDate: new Date(2026, 11, 21),
+        slotIdByName,
+        daySlotDoses: {},
+        now,
+      })
+    ).toEqual({
+      scheduled: 1,
+      recorded: 0,
+      taken: 0,
+      notTaken: 0,
+      awaiting: 1,
+      pending: 0,
+      notRecorded: 1,
     });
   });
 
@@ -91,6 +115,7 @@ describe('summarizeScheduledDoseProgress', () => {
         selectedDate,
         slotIdByName,
         daySlotDoses: {},
+        now,
       })
     ).toEqual({
       scheduled: 1,
@@ -98,6 +123,8 @@ describe('summarizeScheduledDoseProgress', () => {
       taken: 0,
       notTaken: 0,
       awaiting: 1,
+      pending: 1,
+      notRecorded: 0,
     });
   });
 

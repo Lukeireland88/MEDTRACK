@@ -1,5 +1,7 @@
 import type { MedicationWithSlots, SlotDoseState } from '../types';
+import { toLocalDateKey } from './dateUtils';
 import { isDue } from './scheduleUtils';
+import { unloggedSessionStatus } from './sessionReporting';
 
 export type ScheduledDoseProgress = {
   scheduled: number;
@@ -7,6 +9,8 @@ export type ScheduledDoseProgress = {
   taken: number;
   notTaken: number;
   awaiting: number;
+  pending: number;
+  notRecorded: number;
 };
 
 export function scheduledDoseKey(medicationId: string, timeSlotId: string): string {
@@ -22,8 +26,9 @@ export function summarizeScheduledDoseProgress(args: {
   selectedDate: Date;
   slotIdByName: Record<string, string>;
   daySlotDoses: Record<string, SlotDoseState>;
+  now?: Date;
 }): ScheduledDoseProgress {
-  const { medications, selectedDate, slotIdByName, daySlotDoses } = args;
+  const { medications, selectedDate, slotIdByName, daySlotDoses, now = new Date() } = args;
   let scheduled = 0;
   let taken = 0;
   let notTaken = 0;
@@ -44,12 +49,16 @@ export function summarizeScheduledDoseProgress(args: {
   }
 
   const recorded = taken + notTaken;
+  const awaiting = Math.max(0, scheduled - recorded);
+  const unlogged = unloggedSessionStatus(toLocalDateKey(selectedDate), now);
   return {
     scheduled,
     recorded,
     taken,
     notTaken,
-    awaiting: Math.max(0, scheduled - recorded),
+    awaiting,
+    pending: unlogged === 'pending' ? awaiting : 0,
+    notRecorded: unlogged === 'not_recorded' ? awaiting : 0,
   };
 }
 

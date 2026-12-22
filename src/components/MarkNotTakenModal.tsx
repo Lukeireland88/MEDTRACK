@@ -1,23 +1,18 @@
-import { useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import Modal from './ui/Modal';
 import Button from './ui/Button';
 import { useToast } from '../contexts/ToastContext';
-
-export const NOT_TAKEN_PRESETS = [
-  'Refused',
-  'Asleep',
-  'Nausea / unwell',
-  'Away from home',
-  'Out of stock',
-  'Forgot',
-  'Other',
-] as const;
-
-export type NotTakenPreset = (typeof NOT_TAKEN_PRESETS)[number];
+import {
+  NOT_TAKEN_PRESETS,
+  buildNotTakenReason,
+  parseNotTakenReason,
+  type NotTakenPreset,
+} from '../utils/notTakenReason';
 
 interface MarkNotTakenModalProps {
   isOpen: boolean;
   medicationName: string;
+  initialReason?: string | null;
   onClose: () => void;
   onConfirm: (reason: string) => void | Promise<void>;
 }
@@ -25,34 +20,39 @@ interface MarkNotTakenModalProps {
 export default function MarkNotTakenModal({
   isOpen,
   medicationName,
+  initialReason = null,
   onClose,
   onConfirm,
 }: MarkNotTakenModalProps) {
   const { showError } = useToast();
-  const [preset, setPreset] = useState<NotTakenPreset>('Refused');
+  const [preset, setPreset] = useState<NotTakenPreset | null>(null);
   const [otherDetail, setOtherDetail] = useState('');
   const [submitting, setSubmitting] = useState(false);
 
-  const buildReason = (): string | null => {
-    if (preset === 'Other') {
-      const t = otherDetail.trim();
-      return t.length > 0 ? `Other: ${t}` : null;
-    }
-    return preset;
-  };
+  useEffect(() => {
+    if (!isOpen) return;
+    const parsed = parseNotTakenReason(initialReason);
+    setPreset(parsed.preset);
+    setOtherDetail(parsed.otherDetail);
+    setSubmitting(false);
+  }, [isOpen, initialReason]);
+
+  const reason = buildNotTakenReason(preset, otherDetail);
+  const canSave = Boolean(reason) && !submitting;
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
-    const reason = buildReason();
     if (!reason) {
-      showError('Please add a short note for “Other”.');
+      showError(
+        preset === 'Other'
+          ? 'Please add a short note for “Other”.'
+          : 'Please select a reason.'
+      );
       return;
     }
     setSubmitting(true);
     try {
       await onConfirm(reason);
-      setOtherDetail('');
-      setPreset('Refused');
       onClose();
     } catch {
       // Stay open so the user can retry
@@ -75,7 +75,7 @@ export default function MarkNotTakenModal({
           <Button
             type="submit"
             form="mark-not-taken-form"
-            disabled={submitting}
+            disabled={!canSave}
             className="!bg-amber-600 hover:!bg-amber-700 shadow-none"
           >
             {submitting ? 'Saving…' : 'Save'}
@@ -86,6 +86,7 @@ export default function MarkNotTakenModal({
       <form id="mark-not-taken-form" onSubmit={handleSubmit} className="p-4 sm:p-5 space-y-4">
         <fieldset>
           <legend className="text-sm font-semibold text-slate-800 mb-2">Reason</legend>
+          <p className="mb-2 text-xs text-slate-600">Select a reason to save this entry.</p>
           <div className="space-y-2">
             {NOT_TAKEN_PRESETS.map((p) => (
               <label

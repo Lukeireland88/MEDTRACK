@@ -14,7 +14,7 @@ export default function ScheduledDoseProgressSummary({
   progress,
   dateLabel,
 }: ScheduledDoseProgressSummaryProps) {
-  const { scheduled, recorded, taken, notTaken, awaiting } = progress;
+  const { scheduled, recorded, taken, notTaken, pending, notRecorded } = progress;
   const recordedPct = scheduled > 0 ? Math.round((recorded / scheduled) * 100) : 0;
   const takenWidth = pct(taken, scheduled);
   const notTakenWidth = pct(notTaken, scheduled);
@@ -61,7 +61,9 @@ export default function ScheduledDoseProgressSummary({
               <span aria-hidden> · </span>
               <span className="font-semibold text-rose-800">{notTaken} not taken</span>
               <span aria-hidden> · </span>
-              <span className="font-semibold text-slate-800">{awaiting} awaiting</span>
+              <span className="font-semibold text-sky-800">{pending} pending</span>
+              <span aria-hidden> · </span>
+              <span className="font-semibold text-slate-800">{notRecorded} not recorded</span>
             </p>
           </div>
 
@@ -75,7 +77,7 @@ export default function ScheduledDoseProgressSummary({
               <span className="text-slate-500"> · {recordedPct}%</span>
             </p>
             <div className="mt-2">{bar}</div>
-            <dl className="mt-2 grid grid-cols-4 gap-x-3 gap-y-1 text-xs">
+            <dl className="mt-2 grid grid-cols-2 gap-x-3 gap-y-1 text-xs sm:grid-cols-5">
               <div>
                 <dt className="text-slate-500">Recorded</dt>
                 <dd className="font-semibold text-slate-900">{recorded}</dd>
@@ -89,8 +91,12 @@ export default function ScheduledDoseProgressSummary({
                 <dd className="font-semibold text-rose-800">{notTaken}</dd>
               </div>
               <div>
-                <dt className="text-slate-500">Awaiting</dt>
-                <dd className="font-semibold text-slate-800">{awaiting}</dd>
+                <dt className="text-slate-500">Pending</dt>
+                <dd className="font-semibold text-sky-800">{pending}</dd>
+              </div>
+              <div>
+                <dt className="text-slate-500">Not recorded</dt>
+                <dd className="font-semibold text-slate-800">{notRecorded}</dd>
               </div>
             </dl>
           </div>

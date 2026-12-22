@@ -2,7 +2,10 @@ export const HISTORY_REPORT_DISCLAIMER =
   'This report is based on records you entered in My Meds Record. It does not constitute medical advice.';
 
 export const UNRECORDED_DOSE_EXPLANATION =
-  'Not recorded means no taken or not-taken entry was saved for that dose. It does not confirm that a dose was missed.';
+  'Not recorded means no taken or not-taken entry was saved for a past scheduled session. It does not confirm that a dose was missed.';
+
+export const PENDING_DOSE_EXPLANATION =
+  'Pending means a scheduled session on a day that has not yet ended. The dose can still be recorded. Session names are recording periods, not prescribed clock times.';
 
 export type HistoryPdfEventRow = {
   doseDayLabel: string;
@@ -13,6 +16,7 @@ export type HistoryPdfEventRow = {
   notTakenReason: string;
   notes: string;
   unrecorded: boolean;
+  pending?: boolean;
 };
 
 export type HistoryPdfTargetRow = {
@@ -57,7 +61,7 @@ function eventRowsHtml(events: HistoryPdfEventRow[]): string {
 
   const rows = events
     .map((row) => {
-      const statusClass = row.unrecorded ? 'status unrecorded' : 'status';
+      const statusClass = row.unrecorded || row.pending ? 'status unrecorded' : 'status';
       return `<tr>
         <td>${escapeHtml(row.doseDayLabel)}</td>
         <td>${escapeHtml(row.medicationName)}</td>
@@ -73,7 +77,7 @@ function eventRowsHtml(events: HistoryPdfEventRow[]): string {
   return `<table>
     <thead>
       <tr>
-        <th>Dose day</th>
+        <th>Scheduled</th>
         <th>Medication</th>
         <th>Session</th>
         <th>Status</th>
@@ -120,6 +124,7 @@ function targetRowsHtml(rows: HistoryPdfTargetRow[]): string {
 export function buildHistoryPdfReportHtml(input: HistoryPdfReportInput): string {
   const title = historyReportTitle(input.periodLabel);
   const hasUnrecorded = input.events.some((row) => row.unrecorded);
+  const hasPending = input.events.some((row) => row.pending);
 
   return `<!doctype html>
 <html lang="en-GB">
@@ -236,6 +241,7 @@ export function buildHistoryPdfReportHtml(input: HistoryPdfReportInput): string 
         <div><dt>Generated</dt><dd>${escapeHtml(input.generatedAtLabel)}</dd></div>
       </dl>
       <p class="disclaimer">${escapeHtml(HISTORY_REPORT_DISCLAIMER)}</p>
+      ${hasPending ? `<p class="notice">${escapeHtml(PENDING_DOSE_EXPLANATION)}</p>` : ''}
       ${hasUnrecorded ? `<p class="notice">${escapeHtml(UNRECORDED_DOSE_EXPLANATION)}</p>` : ''}
       <section>
         <h2>Recorded history</h2>

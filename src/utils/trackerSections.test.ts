@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import type { MedicationWithSlots } from '../types';
-import { groupTrackerMedications } from './trackerSections';
+import { groupTrackerMedications, trackerSectionTitle } from './trackerSections';
 
 const selectedDate = new Date(2026, 11, 22);
+const now = new Date(2026, 11, 22, 9, 0, 0);
 
 function med(
   partial: Partial<MedicationWithSlots> & Pick<MedicationWithSlots, 'id' | 'name'>
@@ -59,6 +60,7 @@ describe('groupTrackerMedications', () => {
       slotDoseByMedId: {
         taken: { taken: true, notTakenReason: null },
       },
+      now,
     });
 
     expect(sections.map((s) => s.id)).toEqual([
@@ -73,5 +75,12 @@ describe('groupTrackerMedications', () => {
     expect(sections[2]?.medications.map((m) => m.id)).toEqual(['flex']);
     expect(sections[3]?.medications.map((m) => m.id)).toEqual(['weekly']);
     expect(sections[4]?.medications.map((m) => m.id)).toEqual(['paused']);
+    expect(sections[0]?.title).toBe('Pending');
+  });
+
+  it('labels unlogged past-day doses as not recorded', () => {
+    expect(trackerSectionTitle('awaiting', new Date(2026, 11, 21), now)).toBe('Not recorded');
+    expect(trackerSectionTitle('not_due', selectedDate, now)).toBe('Not due today');
+    expect(trackerSectionTitle('paused', selectedDate, now)).toBe('Paused');
   });
 });

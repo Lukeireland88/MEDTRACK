@@ -1,5 +1,7 @@
 import type { MedicationWithSlots, SlotDoseState } from '../types';
+import { toLocalDateKey } from './dateUtils';
 import { isDue, isPaused } from './scheduleUtils';
+import { unloggedSessionLabel, unloggedSessionStatus } from './sessionReporting';
 
 export type TrackerSectionId =
   | 'awaiting'
@@ -23,12 +25,21 @@ export const TRACKER_SECTION_ORDER: TrackerSectionId[] = [
 ];
 
 export const TRACKER_SECTION_TITLES: Record<TrackerSectionId, string> = {
-  awaiting: 'Awaiting recording',
+  awaiting: 'Pending',
   recorded: 'Recorded',
   flexible: 'Flexible / as needed',
   not_due: 'Not due today',
   paused: 'Paused',
 };
+
+export function trackerSectionTitle(
+  id: TrackerSectionId,
+  selectedDate: Date,
+  now: Date = new Date()
+): string {
+  if (id !== 'awaiting') return TRACKER_SECTION_TITLES[id];
+  return unloggedSessionLabel(unloggedSessionStatus(toLocalDateKey(selectedDate), now));
+}
 
 export function sortByDisplayOrder(meds: MedicationWithSlots[]): MedicationWithSlots[] {
   return [...meds].sort((a, b) => {
@@ -56,8 +67,9 @@ export function groupTrackerMedications(args: {
   medications: MedicationWithSlots[];
   selectedDate: Date;
   slotDoseByMedId: Record<string, SlotDoseState>;
+  now?: Date;
 }): TrackerSection[] {
-  const { medications, selectedDate, slotDoseByMedId } = args;
+  const { medications, selectedDate, slotDoseByMedId, now = new Date() } = args;
   const buckets: Record<TrackerSectionId, MedicationWithSlots[]> = {
     awaiting: [],
     recorded: [],
@@ -73,7 +85,7 @@ export function groupTrackerMedications(args: {
 
   return TRACKER_SECTION_ORDER.filter((id) => buckets[id].length > 0).map((id) => ({
     id,
-    title: TRACKER_SECTION_TITLES[id],
+    title: trackerSectionTitle(id, selectedDate, now),
     medications: buckets[id],
   }));
 }

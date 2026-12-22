@@ -9,6 +9,13 @@ import { useToast } from '../contexts/ToastContext';
 import { last7DaysRange, toDateInputValue, toLocalDateKey, toLocalDateOnly } from '../utils/dateUtils';
 import { inferUnrecordedDoseRows } from '../utils/inferUnrecordedDoses';
 import {
+  formatRecordingTime,
+  formatScheduledDate,
+  formatScheduledSession,
+  recordingTimeLabel,
+} from '../utils/historyDisplay';
+import { unloggedSessionHistoryVariant } from '../utils/sessionReporting';
+import {
   buildFlexibleTargetProgressRows,
   type FlexibleTargetProgressRow,
   type FlexibleTargetStatus,
@@ -26,6 +33,7 @@ import {
 type HistoryEventVariant =
   | 'slot_taken'
   | 'slot_not_taken'
+  | 'slot_pending'
   | 'slot_unrecorded'
   | 'flexible_dose'
   | 'seizure'
@@ -35,7 +43,6 @@ type EventFilter = 'all' | HistoryEventVariant;
 
 type UnifiedRow = {
   id: string;
-  at: string;
   doseDate: string;
   medicationId: string;
   medicationName: string;
@@ -122,6 +129,8 @@ function rowVariantBgClass(v: HistoryEventVariant): string {
       return 'bg-emerald-50/90';
     case 'slot_not_taken':
       return 'bg-rose-50/90';
+    case 'slot_pending':
+      return 'bg-sky-50/90';
     case 'slot_unrecorded':
       return 'bg-slate-100/90';
     case 'flexible_dose':
@@ -140,6 +149,8 @@ function rowVariantTableClass(v: HistoryEventVariant): string {
       return `${rowVariantBgClass(v)} shadow-[inset_4px_0_0_0_theme(colors.emerald.500)]`;
     case 'slot_not_taken':
       return `${rowVariantBgClass(v)} shadow-[inset_4px_0_0_0_theme(colors.rose.500)]`;
+    case 'slot_pending':
+      return `${rowVariantBgClass(v)} shadow-[inset_4px_0_0_0_theme(colors.sky.500)]`;
     case 'slot_unrecorded':
       return `${rowVariantBgClass(v)} shadow-[inset_4px_0_0_0_theme(colors.slate.400)]`;
     case 'flexible_dose':
@@ -158,6 +169,8 @@ function variantAccentBarClass(v: HistoryEventVariant): string {
       return 'bg-emerald-500';
     case 'slot_not_taken':
       return 'bg-rose-500';
+    case 'slot_pending':
+      return 'bg-sky-500';
     case 'slot_unrecorded':
       return 'bg-slate-400';
     case 'flexible_dose':
@@ -186,6 +199,8 @@ function variantBadge(v: HistoryEventVariant): { label: string; className: strin
       return { label: 'Taken', className: 'bg-emerald-100 text-emerald-900 ring-1 ring-emerald-200/80' };
     case 'slot_not_taken':
       return { label: 'Not taken', className: 'bg-rose-100 text-rose-900 ring-1 ring-rose-200/80' };
+    case 'slot_pending':
+      return { label: 'Pending', className: 'bg-sky-100 text-sky-900 ring-1 ring-sky-200/80' };
     case 'slot_unrecorded':
       return { label: 'Not recorded', className: 'bg-slate-200 text-slate-800 ring-1 ring-slate-300/80' };
     case 'flexible_dose':
@@ -430,7 +445,6 @@ export default function HistoryReportPage() {
           log.action === 'unchecked' && log.reason ? ` · ${log.reason}` : '';
         unified.push({
           id: `log-${log.id}`,
-          at: log.logged_at,
           doseDate: log.dose_date,
           medicationId: log.medication_id,
           medicationName: name,
@@ -449,7 +463,6 @@ export default function HistoryReportPage() {
         const med = d.medications;
         unified.push({
           id: `dose-${d.id}`,
-          at: d.taken_at,
           doseDate: d.dose_date,
           medicationId: d.medication_id,
           medicationName: med?.name ?? 'Unknown',
@@ -473,7 +486,6 @@ export default function HistoryReportPage() {
         const notes = s.notes ?? null;
         unified.push({
           id: `sym-${s.id}`,
-          at: s.occurred_at,
           doseDate: s.event_date,
           medicationId: '',
           medicationName: 'Seizure',
@@ -502,7 +514,6 @@ export default function HistoryReportPage() {
         ].filter(Boolean);
         unified.push({
           id: `evt-${ev.id}`,
-          at: ev.occurred_at,
           doseDate: ev.event_date,
           medicationId: '',
           medicationName: ev.title ?? 'Note',
@@ -527,8 +538,9 @@ export default function HistoryReportPage() {
 
       // Infer due time-slot doses that were never marked taken / not taken.
       // Flexible meds are as-needed logs; missing doses are not treated as unrecorded.
+      // Today and future dates stay Pending; past dates become Not recorded.
       let nextTargetProgress: FlexibleTargetProgressRow[] = [];
-      if (from <= toEffective) {
+      if (from <= to) {
         const { data: allMeds, error: medsErr } = await supabase
           .from('medications')
           .select(
@@ -575,7 +587,7 @@ export default function HistoryReportPage() {
           .from('doses_taken')
           .select('medication_id, time_slot_id, dose_date')
           .gte('dose_date', from)
-          .lte('dose_date', toEffective);
+          .lte('dose_date', to);
         if (medicationIds.length > 0) {
           takenQuery = takenQuery.in('medication_id', medicationIds);
         }
@@ -620,44 +632,57 @@ export default function HistoryReportPage() {
 
         const unrecorded = inferUnrecordedDoseRows({
           from,
-          toEffective,
+          to,
           medications: medsForInference,
           recordedSlotKeys,
           medicationFilterIds: medicationIds,
         });
 
-        nextTargetProgress = buildFlexibleTargetProgressRows({
-          from,
-          toEffective,
-          medications: medsForInference,
-          flexibleDoseCounts,
-          medicationFilterIds: medicationIds,
-        });
+        if (from <= toEffective) {
+          nextTargetProgress = buildFlexibleTargetProgressRows({
+            from,
+            toEffective,
+            medications: medsForInference,
+            flexibleDoseCounts,
+            medicationFilterIds: medicationIds,
+          });
+        }
 
         unrecorded.forEach((u) => {
           unified.push({
             id: u.id,
-            at: u.at,
             doseDate: u.doseDate,
             medicationId: u.medicationId,
             medicationName: u.medicationName,
             kind: u.kind,
             detail: u.detail,
-            variant: 'slot_unrecorded',
+            variant: unloggedSessionHistoryVariant(u.status),
             sessionName: u.sessionName,
             notTakenReason: null,
             recordedAt: null,
-            notes: 'No taken or not-taken entry was saved',
+            notes:
+              u.status === 'pending'
+                ? 'This scheduled session can still be recorded'
+                : 'No taken or not-taken entry was saved',
           });
         });
       }
 
-      // Logged events first (newest → oldest); Not recorded always at the bottom.
+      const sortRank = (row: UnifiedRow) => {
+        if (row.variant === 'slot_unrecorded') return 2;
+        if (row.variant === 'slot_pending') return 1;
+        return 0;
+      };
+
+      // Logged events first (newest → oldest); Pending, then Not recorded.
       unified.sort((a, b) => {
-        const aUnrec = a.variant === 'slot_unrecorded' ? 1 : 0;
-        const bUnrec = b.variant === 'slot_unrecorded' ? 1 : 0;
-        if (aUnrec !== bUnrec) return aUnrec - bUnrec;
-        return new Date(b.at).getTime() - new Date(a.at).getTime();
+        const rankDiff = sortRank(a) - sortRank(b);
+        if (rankDiff !== 0) return rankDiff;
+        if (a.recordedAt && b.recordedAt) {
+          return new Date(b.recordedAt).getTime() - new Date(a.recordedAt).getTime();
+        }
+        if (a.doseDate !== b.doseDate) return a.doseDate < b.doseDate ? 1 : -1;
+        return a.medicationName.localeCompare(b.medicationName);
       });
       if (requestId !== loadRequestIdRef.current) return;
       setRows(unified);
@@ -754,6 +779,8 @@ export default function HistoryReportPage() {
         return 'Taken';
       case 'slot_not_taken':
         return 'Not taken';
+      case 'slot_pending':
+        return 'Pending';
       case 'slot_unrecorded':
         return 'Not recorded';
       case 'flexible_dose':
@@ -772,23 +799,12 @@ export default function HistoryReportPage() {
     return window.matchMedia('(min-width: 768px)').matches;
   });
 
-  const formatWhen = (iso: string) =>
-    new Date(iso).toLocaleString(undefined, {
-      month: 'short',
-      day: 'numeric',
-      year: 'numeric',
-      hour: 'numeric',
-      minute: '2-digit',
-      hour12: true,
-    });
+  const formatWhen = (iso: string) => formatRecordingTime(iso);
 
-  const formatDoseDay = (d: string) =>
-    new Date(d + 'T12:00:00').toLocaleDateString(undefined, {
-      weekday: 'short',
-      month: 'short',
-      day: 'numeric',
-      year: 'numeric',
-    });
+  const formatDoseDay = (d: string) => formatScheduledDate(d);
+
+  const scheduledLabel = (row: UnifiedRow) =>
+    formatScheduledSession(row.doseDate, row.kind === 'slot' || row.kind === 'flexible' ? row.sessionName : null);
 
   const filteredRows = useMemo(() => {
     if (eventFilter === 'all') return rows;
@@ -812,14 +828,16 @@ export default function HistoryReportPage() {
     const filename = `medication-history_${from}_to_${to}.csv`;
 
     const header = [
-      'Logged at (ISO)',
-      'Logged at',
-      'Dose date',
-      'Dose day',
+      'Scheduled date (ISO)',
+      'Scheduled date',
+      'Session',
       'Medication',
       'Status',
+      'Recorded at (ISO)',
+      'Recorded at',
       'Type',
       'Detail',
+      'Not-taken reason',
     ].map(csvQuote);
 
     const eventLines = filteredRows.map((row) => {
@@ -834,27 +852,31 @@ export default function HistoryReportPage() {
               : 'Time slot';
       const recordedAt = row.recordedAt;
       return [
-        csvQuote(recordedAt ?? ''),
-        csvQuote(recordedAt ? formatWhen(recordedAt) : ''),
         csvQuote(row.doseDate),
         csvQuote(formatDoseDay(row.doseDate)),
+        csvQuote(row.sessionName ?? ''),
         csvQuote(row.medicationName),
         csvQuote(status),
+        csvQuote(recordedAt ?? ''),
+        csvQuote(recordedAt ? formatWhen(recordedAt) : ''),
         csvQuote(type),
         csvQuote(row.detail),
+        csvQuote(row.notTakenReason ?? ''),
       ].join(',');
     });
 
     const progressLines = visibleTargetProgress.map((row) =>
       [
-        csvQuote(''),
-        csvQuote(''),
         csvQuote(row.doseDate),
         csvQuote(formatDoseDay(row.doseDate)),
+        csvQuote(''),
         csvQuote(row.medicationName),
         csvQuote(targetProgressBadge(row.status).label),
+        csvQuote(''),
+        csvQuote(''),
         csvQuote('Daily target'),
         csvQuote(row.detail),
+        csvQuote(''),
       ].join(',')
     );
 
@@ -879,14 +901,15 @@ export default function HistoryReportPage() {
     });
 
     const events: HistoryPdfEventRow[] = filteredRows.map((row) => ({
-      doseDayLabel: formatDoseDay(row.doseDate),
+      doseDayLabel: scheduledLabel(row),
       medicationName: row.medicationName,
       sessionLabel: row.sessionName ?? '',
       statusLabel: variantBadge(row.variant).label,
-      recordedAtLabel: row.recordedAt ? formatWhen(row.recordedAt) : 'No recording time',
+      recordedAtLabel: recordingTimeLabel(row.recordedAt),
       notTakenReason: row.notTakenReason ?? '',
       notes: row.notes ?? (row.kind === 'slot' || row.kind === 'flexible' ? '' : row.detail),
       unrecorded: row.variant === 'slot_unrecorded',
+      pending: row.variant === 'slot_pending',
     }));
 
     try {
@@ -944,8 +967,8 @@ export default function HistoryReportPage() {
             </div>
           </div>
           <p className="app-page-muted text-sm mt-2 max-w-2xl">
-            Time-slot taken / not-taken events, flexible dose logs, and timestamped events in one place. Filter by date,
-            medication, and event type.
+            Scheduled sessions, taken and not-taken records, pending doses, flexible logs, and timestamped events in one
+            place. Filter by date, medication, and event type.
           </p>
         </header>
 
@@ -1187,13 +1210,14 @@ export default function HistoryReportPage() {
                     <option value="all">All events</option>
                     <option value="slot_taken">Taken (time slot)</option>
                     <option value="slot_not_taken">Not taken (time slot)</option>
+                    <option value="slot_pending">Pending</option>
                     <option value="slot_unrecorded">Not recorded</option>
                     <option value="flexible_dose">Flexible dose</option>
                     <option value="seizure">Seizure</option>
                     <option value="timeline_event">Notes (visits/measurements)</option>
                   </select>
                   <p className="mt-1.5 min-h-[2.5rem] text-xs leading-snug text-gray-500">
-                    Slot doses, unrecorded slot doses, flexible doses, seizures, and notes. Daily targets appear with all events or flexible doses.
+                    Taken, not taken, pending, and not recorded slot doses, plus flexible doses, seizures, and notes. Daily targets appear with all events or flexible doses.
                   </p>
                 </div>
               </div>
@@ -1251,6 +1275,18 @@ export default function HistoryReportPage() {
                     >
                       <span className="inline-block w-2 h-2 rounded-full bg-rose-500" aria-hidden />
                       Not taken
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => toggleLegendFilter('slot_pending')}
+                      aria-pressed={eventFilter === 'slot_pending'}
+                      className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md hover:bg-gray-200/70 ${
+                        eventFilter === 'slot_pending' ? 'bg-gray-200/80 text-gray-900' : ''
+                      }`}
+                      title="Filter: Pending"
+                    >
+                      <span className="inline-block w-2 h-2 rounded-full bg-sky-500" aria-hidden />
+                      Pending
                     </button>
                     <button
                       type="button"
@@ -1459,12 +1495,17 @@ export default function HistoryReportPage() {
                           )}
                         </div>
                         <p className="font-semibold text-gray-900 break-words">{row.medicationName}</p>
-                        <p className="text-gray-600 mt-1">
-                          {row.recordedAt ? formatWhen(row.recordedAt) : 'No recording time'}
-                        </p>
+                        <p className="text-gray-600 mt-1">{scheduledLabel(row)}</p>
+                        <p className="text-gray-600 mt-1">{recordingTimeLabel(row.recordedAt)}</p>
                         <p className="text-gray-700 mt-2">
                           <span className="text-gray-500">
-                            {row.kind === 'flexible' ? 'Flexible dose' : 'Time slot'}
+                            {row.kind === 'flexible'
+                              ? 'Flexible dose'
+                              : row.kind === 'symptom'
+                                ? 'Symptom'
+                                : row.kind === 'timeline'
+                                  ? 'Note'
+                                  : 'Time slot'}
                           </span>
                           <span className="mx-1.5 text-gray-300" aria-hidden>
                             ·
@@ -1477,16 +1518,14 @@ export default function HistoryReportPage() {
                 })}
               </ul>
 
-              {/* md+: table; dose day only on xl+ (redundant with When on smaller widths) */}
               <div className="hidden lg:block overflow-x-auto">
                 <table className="w-full border-collapse min-w-0 table-fixed">
                   <thead>
                     <tr className="bg-gray-50 text-left text-xs sm:text-sm text-gray-600 border-b border-gray-200">
-                      <th className="p-3 font-semibold">When</th>
-                      <th className="hidden xl:table-cell p-3 font-semibold whitespace-nowrap">Dose day</th>
+                      <th className="p-3 font-semibold">Scheduled</th>
                       <th className="p-3 font-semibold">Medication</th>
                       <th className="p-3 font-semibold">Status</th>
-                      <th className="p-3 font-semibold">Type</th>
+                      <th className="p-3 font-semibold">Recorded at</th>
                       <th className="p-3 font-semibold">Detail</th>
                     </tr>
                   </thead>
@@ -1499,10 +1538,7 @@ export default function HistoryReportPage() {
                           className={`border-b border-gray-100 text-sm ${rowVariantTableClass(row.variant)}`}
                         >
                           <td className="p-3 pl-4 align-top text-gray-900">
-                            {row.recordedAt ? formatWhen(row.recordedAt) : 'No recording time'}
-                          </td>
-                          <td className="hidden xl:table-cell p-3 align-top text-gray-700 whitespace-nowrap">
-                            {formatDoseDay(row.doseDate)}
+                            {scheduledLabel(row)}
                           </td>
                           <td className="p-3 align-top font-medium text-gray-900 break-words">
                             {row.medicationName}
@@ -1515,7 +1551,7 @@ export default function HistoryReportPage() {
                             </span>
                           </td>
                           <td className="p-3 align-top text-gray-700">
-                            {row.kind === 'flexible' ? 'Flexible dose' : 'Time slot'}
+                            {recordingTimeLabel(row.recordedAt)}
                           </td>
                           <td className="p-3 align-top text-gray-700 break-words">
                             <div className="flex items-start gap-2">
