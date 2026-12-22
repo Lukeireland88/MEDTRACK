@@ -1083,14 +1083,16 @@ export default function TrackerPage() {
           <DateNav selectedDate={selectedDate} onDateChange={setSelectedDate} />
         </header>
 
-        <ScheduledDoseProgressSummary
-          progress={scheduledProgress}
-          dateLabel={selectedDate.toLocaleDateString(undefined, {
-            weekday: 'short',
-            month: 'short',
-            day: 'numeric',
-          })}
-        />
+        <div className="hidden sm:block">
+          <ScheduledDoseProgressSummary
+            progress={scheduledProgress}
+            dateLabel={selectedDate.toLocaleDateString(undefined, {
+              weekday: 'short',
+              month: 'short',
+              day: 'numeric',
+            })}
+          />
+        </div>
 
         {loadError && (
           <div
@@ -1138,6 +1140,17 @@ export default function TrackerPage() {
               onAddMedication={handleAddMedication}
               sessionLabel={availableTimeSlots.length > 0 ? selectedTimeSlot : ''}
             />
+            <div className="sm:hidden">
+              <ScheduledDoseProgressSummary
+                placement="list-end"
+                progress={scheduledProgress}
+                dateLabel={selectedDate.toLocaleDateString(undefined, {
+                  weekday: 'short',
+                  month: 'short',
+                  day: 'numeric',
+                })}
+              />
+            </div>
           </div>
         </section>
       </div>
