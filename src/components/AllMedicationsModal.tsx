@@ -6,6 +6,7 @@ import type { MedicationWithSlots, TimeSlot } from '../types';
 import { sortMedicationSlotNames } from '../utils/timeSlotUtils';
 import { isMobileAppLayout } from '../hooks/useMobileAppLayout';
 import { medicationEditPath } from '../utils/appNav';
+import { medicationStrengthDoseLabel } from '../utils/medicationDetails';
 import { useToast } from '../contexts/ToastContext';
 import Modal from './ui/Modal';
 import Button from './ui/Button';
@@ -127,6 +128,8 @@ export default function AllMedicationsModal({
     if (!q) return medications;
     return medications.filter((m) => {
       if (m.name.toLowerCase().includes(q)) return true;
+      if (m.strength?.toLowerCase().includes(q)) return true;
+      if (m.prescribed_dose?.toLowerCase().includes(q)) return true;
       if (m.when_text?.toLowerCase().includes(q)) return true;
       if (m.time_slot_names?.some((s) => s.toLowerCase().includes(q))) return true;
       return false;
@@ -191,6 +194,9 @@ export default function AllMedicationsModal({
               >
                 <div className="min-w-0">
                   <div className="text-sm text-slate-900 font-semibold truncate">{med.name}</div>
+                  {medicationStrengthDoseLabel(med) && (
+                    <div className="mt-0.5 text-xs text-slate-600">{medicationStrengthDoseLabel(med)}</div>
+                  )}
                   <div className="mt-0.5 text-xs text-slate-600">
                     {med.dosing_mode === 'flexible_daily'
                       ? 'Flexible'

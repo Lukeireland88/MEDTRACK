@@ -27,6 +27,7 @@ import {
   type TrackerSectionId,
 } from '../utils/trackerSections';
 import { medicationIconComponent } from '../utils/medicationIcons';
+import { medicationStrengthDoseLabel } from '../utils/medicationDetails';
 import {
   sameSlotDose,
   shouldHoldRecordedMove,
@@ -893,6 +894,7 @@ export default function MedTable({
                 notTakenRecorded,
               });
               const MedIcon = medicationIconComponent(med.icon);
+              const strengthDose = medicationStrengthDoseLabel(med);
 
               const takenCell = (
                 <td className="p-3 border-b border-slate-200 align-top">
@@ -946,6 +948,11 @@ export default function MedTable({
                       <MedIcon className="w-4 h-4 shrink-0 text-slate-500" aria-hidden />
                       <span className="min-w-0">{med.name}</span>
                     </span>
+                    {strengthDose && (
+                      <span className="mt-0.5 block text-xs font-normal text-slate-600">
+                        {strengthDose}
+                      </span>
+                    )}
                     {paused && (
                       <span className="ml-2 inline-flex flex-col align-middle text-xs px-2 py-1 border border-gray-400 rounded-full text-gray-700 bg-gray-100">
                         <span>Paused</span>
@@ -1123,6 +1130,7 @@ export default function MedTable({
             notTakenRecorded,
           });
           const MedIcon = medicationIconComponent(med.icon);
+          const strengthDose = medicationStrengthDoseLabel(med);
 
           const takenControl = isFlexible ? (
             due ? (
@@ -1184,6 +1192,9 @@ export default function MedTable({
                   </span>
                 )}
               </div>
+              {strengthDose && (
+                <div className="mb-1 text-xs text-slate-600">{strengthDose}</div>
+              )}
               <div className="text-xs text-gray-600 mb-1">
                 {isFlexible ? 'Flexible' : med.when_text}
                 {!due && !paused && (

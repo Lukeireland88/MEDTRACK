@@ -4,6 +4,7 @@ import type { MedicationWithSlots } from '../types';
 import type { MedicationFormData } from '../components/AddMedicationModal';
 import { toLocalDateKey } from './dateUtils';
 import { normalizeMedicationIcon } from './medicationIcons';
+import { optionalMedicationText } from './medicationDetails';
 
 export function medicationToFormData(med: MedicationWithSlots): MedicationFormData {
   return {
@@ -20,6 +21,8 @@ export function medicationToFormData(med: MedicationWithSlots): MedicationFormDa
     startDate: med.start_date || '',
     intervalDays: med.interval_days || 1,
     notes: med.notes || '',
+    strength: med.strength || '',
+    prescribedDose: med.prescribed_dose || '',
     endDate: med.end_date || '',
     pauseStartDate: (med.pause_start_date as string | null) || '',
     pauseEndDate: (med.pause_end_date as string | null) || '',
@@ -80,6 +83,8 @@ export async function saveMedicationRecord({
       start_date: formData.startDate || null,
       interval_days: formData.pattern === 'every_n_days_from_start' ? formData.intervalDays : null,
       notes: formData.notes || null,
+      strength: optionalMedicationText(formData.strength),
+      prescribed_dose: optionalMedicationText(formData.prescribedDose),
       end_date: formData.endDate || null,
       pause_start_date: pauseStart || null,
       pause_end_date: pauseEnd || null,

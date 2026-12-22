@@ -18,6 +18,10 @@ export interface Medication {
   start_date: string | null;
   interval_days: number | null;
   notes: string | null;
+  /** Optional strength as entered by the user. Existing names are not parsed into this field. */
+  strength?: string | null;
+  /** Optional prescribed dose as entered by the user. Existing notes are not parsed into this field. */
+  prescribed_dose?: string | null;
   end_date: string | null;
   /** Inclusive local-date window (YYYY-MM-DD) during which med is paused */
   pause_start_date: string | null;

@@ -107,7 +107,7 @@ function MedicationFormScreen() {
       title={editing ? 'Edit medication' : 'Add medication'}
       description={
         editing
-          ? 'Update the schedule, sessions, and notes for this medication.'
+          ? 'Update the name, dose details, schedule, and instructions for this medication.'
           : 'Add a medication and choose when it should appear on the tracker.'
       }
       backTo="/"

@@ -3,12 +3,12 @@ import { Trash2, Plus } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import {
   DEFAULT_MEDICATION_ICON,
-  MEDICATION_ICON_OPTIONS,
   normalizeMedicationIcon,
   type MedicationIconKey,
 } from '../utils/medicationIcons';
 import { useToast } from '../contexts/ToastContext';
 import { useConfirm } from '../contexts/ConfirmContext';
+import MedicationIconPicker from './MedicationIconPicker';
 import Modal from './ui/Modal';
 import Button from './ui/Button';
 
@@ -54,6 +54,8 @@ export interface MedicationFormData {
   startDate: string;
   intervalDays: number;
   notes: string;
+  strength: string;
+  prescribedDose: string;
   endDate: string;
   pauseStartDate: string;
   pauseEndDate: string;
@@ -96,6 +98,8 @@ export default function AddMedicationModal({
     startDate: '',
     intervalDays: 1,
     notes: '',
+    strength: '',
+    prescribedDose: '',
     endDate: '',
     pauseStartDate: '',
     pauseEndDate: '',
@@ -108,6 +112,7 @@ export default function AddMedicationModal({
   }>({});
   const [showSafetyLimits, setShowSafetyLimits] = useState(false);
   const [showAdvancedSchedule, setShowAdvancedSchedule] = useState(false);
+  const [iconPickerOpen, setIconPickerOpen] = useState(false);
 
   useEffect(() => {
     if (editingMedication) {
@@ -117,14 +122,14 @@ export default function AddMedicationModal({
         icon: normalizeMedicationIcon(rest.icon),
         maxDoses24h: rest.maxDoses24h ?? '',
         minIntervalMinutes: rest.minIntervalMinutes ?? '',
+        strength: rest.strength ?? '',
+        prescribedDose: rest.prescribedDose ?? '',
       });
       setShowSafetyLimits(
         (rest.maxDoses24h !== '' && rest.maxDoses24h != null) ||
           (rest.minIntervalMinutes !== '' && rest.minIntervalMinutes != null)
       );
-      setShowAdvancedSchedule(
-        Boolean(rest.endDate || rest.pauseStartDate || rest.pauseEndDate)
-      );
+      setShowAdvancedSchedule(false);
     } else {
       setFormData({
         name: '',
@@ -139,6 +144,8 @@ export default function AddMedicationModal({
         startDate: '',
         intervalDays: 1,
         notes: '',
+        strength: '',
+        prescribedDose: '',
         endDate: '',
         pauseStartDate: '',
         pauseEndDate: '',
@@ -146,6 +153,7 @@ export default function AddMedicationModal({
       setShowSafetyLimits(false);
       setShowAdvancedSchedule(false);
     }
+    setIconPickerOpen(false);
     setDateErrors({});
   }, [editingMedication, isOpen]);
 
@@ -178,7 +186,6 @@ export default function AddMedicationModal({
           notes: row.notes || '',
         }))
       );
-      if ((data || []).length > 0) setShowAdvancedSchedule(true);
     })();
     return () => {
       cancelled = true;
@@ -213,7 +220,6 @@ export default function AddMedicationModal({
           notes: row.notes || '',
         }))
       );
-      if ((data || []).length > 0) setShowAdvancedSchedule(true);
     })();
     return () => {
       cancelled = true;
@@ -253,10 +259,12 @@ export default function AddMedicationModal({
       }
     }
     if ((formData.startDate && formData.endDate) && formData.startDate > formData.endDate) {
+      setShowAdvancedSchedule(true);
       showError('End date must be on or after the start date.');
       return;
     }
     if ((formData.pauseStartDate && formData.pauseEndDate) && formData.pauseStartDate > formData.pauseEndDate) {
+      setShowAdvancedSchedule(true);
       showError('Pause start date must be on or before the pause end date.');
       return;
     }
@@ -264,6 +272,7 @@ export default function AddMedicationModal({
     const filledPeriods = coursePeriodLog.filter((r) => r.startDate.trim());
     for (const r of filledPeriods) {
       if (r.endDate.trim() && r.startDate > r.endDate) {
+        setShowAdvancedSchedule(true);
         showError('Course history: end date must be on or after start date for each row.');
         return;
       }
@@ -335,51 +344,71 @@ export default function AddMedicationModal({
           onSubmit={handleSubmit}
           className={`px-4 sm:px-6 py-5 space-y-6 ${layout === 'page' ? 'app-form-fields' : ''}`}
         >
-          <div>
-            <label className="block text-sm font-semibold mb-2">Name</label>
-            <input
-              type="text"
-              value={formData.name}
-              onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-              placeholder="e.g. Bumetanide"
-              className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-500"
-            />
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-[minmax(0,1fr)_11.5rem]">
+            <div>
+              <label className="block text-sm font-semibold mb-2" htmlFor="medication-name">
+                Medication name
+              </label>
+              <input
+                id="medication-name"
+                type="text"
+                value={formData.name}
+                onChange={(e) => setFormData({ ...formData, name: e.target.value })}
+                placeholder="e.g. Bumetanide"
+                className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-500"
+              />
+            </div>
+            <div>
+              <label className="block text-sm font-semibold mb-2">Icon</label>
+              <MedicationIconPicker
+                value={formData.icon}
+                onChange={(icon) => setFormData({ ...formData, icon })}
+                onOpenChange={setIconPickerOpen}
+              />
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <div>
+              <label className="block text-sm font-semibold mb-2" htmlFor="medication-strength">
+                Strength (optional)
+              </label>
+              <input
+                id="medication-strength"
+                type="text"
+                value={formData.strength}
+                onChange={(e) => setFormData({ ...formData, strength: e.target.value })}
+                placeholder="e.g. 10 mg"
+                className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-500"
+              />
+            </div>
+            <div>
+              <label className="block text-sm font-semibold mb-2" htmlFor="medication-prescribed-dose">
+                Prescribed dose (optional)
+              </label>
+              <input
+                id="medication-prescribed-dose"
+                type="text"
+                value={formData.prescribedDose}
+                onChange={(e) => setFormData({ ...formData, prescribedDose: e.target.value })}
+                placeholder="e.g. 1 tablet"
+                className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-500"
+              />
+            </div>
           </div>
 
           <div>
-            <label className="block text-sm font-semibold mb-2">Icon</label>
-            <p className="text-xs text-gray-500 mb-2">
-              Shown next to the name on the tracker (pill, capsule, inhaler, cream, and so on).
-            </p>
-            <div
-              className={`grid grid-cols-3 sm:grid-cols-5 gap-2 pr-0.5 ${
-                layout === 'page' ? '' : 'max-h-56 overflow-y-auto'
-              }`}
-            >
-              {MEDICATION_ICON_OPTIONS.map(({ key, label, Icon }) => {
-                const selected = formData.icon === key;
-                return (
-                  <button
-                    key={key}
-                    type="button"
-                    onClick={() => setFormData({ ...formData, icon: key })}
-                    className={`flex flex-col items-center gap-1 rounded-lg border px-2 py-2.5 text-center transition-colors ${
-                      selected
-                        ? 'border-brand-600 bg-brand-50 text-brand-900 ring-2 ring-brand-500/40'
-                        : 'border-gray-200 bg-white text-gray-700 hover:bg-gray-50'
-                    }`}
-                    title={label}
-                    aria-pressed={selected}
-                    aria-label={label}
-                  >
-                    <Icon className="w-5 h-5 shrink-0" aria-hidden />
-                    <span className="text-[10px] sm:text-xs leading-tight font-medium line-clamp-2">
-                      {label}
-                    </span>
-                  </button>
-                );
-              })}
-            </div>
+            <label className="block text-sm font-semibold mb-2" htmlFor="medication-instructions">
+              Additional instructions (optional)
+            </label>
+            <textarea
+              id="medication-instructions"
+              value={formData.notes}
+              onChange={(e) => setFormData({ ...formData, notes: e.target.value })}
+              placeholder="e.g. Take with food"
+              rows={layout === 'page' ? 4 : 3}
+              className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-500 resize-none"
+            />
           </div>
 
           <div>
@@ -641,19 +670,6 @@ export default function AddMedicationModal({
             </p>
           </div>
 
-          <div>
-            <label className="block text-sm font-semibold mb-2">
-              Notes (optional)
-            </label>
-            <textarea
-              value={formData.notes}
-              onChange={(e) => setFormData({ ...formData, notes: e.target.value })}
-              placeholder="Any extra info..."
-              rows={layout === 'page' ? 5 : 3}
-              className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-500 resize-none"
-            />
-          </div>
-
           <div className="rounded-xl border border-slate-200 overflow-hidden">
             <button
               type="button"
@@ -666,7 +682,14 @@ export default function AddMedicationModal({
                   Course end, pause &amp; history
                 </h3>
                 <p className="text-xs text-slate-600 mt-0.5">
-                  Optional end date, pause range, and past course logs.
+                  {formData.endDate || formData.pauseStartDate || formData.pauseEndDate
+                    ? [
+                        formData.endDate ? `Ends ${formData.endDate}` : null,
+                        formData.pauseStartDate || formData.pauseEndDate ? 'Pause set' : null,
+                      ]
+                        .filter(Boolean)
+                        .join(' · ')
+                    : 'Optional end date, pause range, and past course logs.'}
                 </p>
               </div>
               <span className="text-slate-500 shrink-0" aria-hidden>
@@ -937,6 +960,7 @@ export default function AddMedicationModal({
       onClose={onClose}
       size="lg"
       title={editingMedication ? 'Edit medication' : 'Add medication'}
+      closeOnEscape={!iconPickerOpen}
       footer={footer}
     >
       {form}
