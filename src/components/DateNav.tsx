@@ -28,6 +28,9 @@ const navButtonClass =
 const choiceButtonClass =
   'inline-flex min-h-11 items-center justify-center rounded-xl px-2 text-sm font-semibold touch-manipulation focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600';
 
+const todayButtonClass =
+  'inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-brand-50 px-0 text-[0.65rem] font-semibold leading-none text-brand-700 touch-manipulation transition-colors hover:bg-brand-100 active:translate-y-px focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600 sm:w-auto sm:px-3 sm:text-sm lg:h-9';
+
 function startOfMonth(date: Date): Date {
   return new Date(date.getFullYear(), date.getMonth(), 1);
 }
@@ -136,6 +139,11 @@ export default function DateNav({ selectedDate, onDateChange }: DateNavProps) {
           <ChevronLeft className="h-6 w-6" strokeWidth={2.25} aria-hidden />
         </button>
 
+        <span className={`${todayButtonClass} invisible pointer-events-none`} aria-hidden>
+          <span className="sm:hidden">Today</span>
+          <span className="hidden sm:inline">Back to today</span>
+        </span>
+
         <button
           type="button"
           onClick={() => setPickerOpen((open) => !open)}
@@ -155,17 +163,18 @@ export default function DateNav({ selectedDate, onDateChange }: DateNavProps) {
           </span>
         </button>
 
-        {!isToday && (
-          <button
-            type="button"
-            onClick={handleToday}
-            className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-brand-50 px-0 text-[0.65rem] font-semibold leading-none text-brand-700 touch-manipulation transition-colors hover:bg-brand-100 active:translate-y-px focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600 sm:w-auto sm:px-3 sm:text-sm lg:h-9"
-            aria-label="Back to today"
-          >
-            <span className="sm:hidden">Today</span>
-            <span className="hidden sm:inline">Back to today</span>
-          </button>
-        )}
+        <button
+          type="button"
+          onClick={handleToday}
+          className={`${todayButtonClass} ${isToday ? 'invisible pointer-events-none' : ''}`}
+          aria-label="Back to today"
+          aria-hidden={isToday}
+          tabIndex={isToday ? -1 : 0}
+          disabled={isToday}
+        >
+          <span className="sm:hidden">Today</span>
+          <span className="hidden sm:inline">Back to today</span>
+        </button>
 
         <button
           type="button"
