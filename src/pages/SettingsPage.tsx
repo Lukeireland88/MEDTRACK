@@ -117,6 +117,7 @@ export default function SettingsPage() {
       }
       setDeleteOpen(false);
       showToast('Your account and records have been deleted.', 'success');
+      navigate(SIGNED_OUT_PATH, { replace: true, state: { accountDeleted: true } });
     } catch (err) {
       setDeleteError(err instanceof Error ? err.message : 'Could not delete account.');
     } finally {

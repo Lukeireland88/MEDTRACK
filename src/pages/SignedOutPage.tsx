@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Link, Navigate } from 'react-router-dom';
+import { Link, Navigate, useLocation } from 'react-router-dom';
 import { LogOut, Pill } from 'lucide-react';
 import AuthModal from '../components/AuthModal';
 import Button from '../components/ui/Button';
@@ -7,6 +7,13 @@ import { useAuth } from '../contexts/AuthContext';
 
 export default function SignedOutPage() {
   const { user, loading } = useAuth();
+  const location = useLocation();
+  const accountDeleted = Boolean(
+    location.state &&
+      typeof location.state === 'object' &&
+      'accountDeleted' in location.state &&
+      location.state.accountDeleted
+  );
   const [authModalOpen, setAuthModalOpen] = useState(false);
 
   if (loading) {
@@ -48,8 +55,9 @@ export default function SignedOutPage() {
           </span>
           <h1 className="mt-5 text-2xl font-bold tracking-tight text-slate-950">You are signed out</h1>
           <p className="mt-3 text-sm leading-6 text-slate-600 sm:text-base">
-            You have signed out of My Meds Record on this device. Your medication records stay
-            private to your account. Sign in again when you want to continue.
+            {accountDeleted
+              ? 'Your account and records have been deleted. You can create a new account if you want to use My Meds Record again.'
+              : 'You have signed out of My Meds Record on this device. Your medication records stay private to your account. Sign in again when you want to continue.'}
           </p>
           <div className="mt-6 flex flex-col gap-3">
             <Button onClick={() => setAuthModalOpen(true)} className="w-full py-3">
