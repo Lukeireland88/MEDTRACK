@@ -401,7 +401,7 @@ export default function LandingPage({ onSignIn, onCreateAccount }: LandingPagePr
                 </h2>
                 <p className="mt-3 max-w-3xl leading-7 text-brand-100">
                   My Meds Record uses account-based access so your medication and tracking records are
-                  kept separate from other users. Never share your password, and only use My Meds Record
+                  kept separate from other users. Never share your login, and only use My Meds Record
                   on devices you trust.
                 </p>
               </div>

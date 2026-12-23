@@ -1,6 +1,7 @@
 import { createContext, useContext, useEffect, useState } from 'react';
 import { User, Session } from '@supabase/supabase-js';
 import { isSupabaseConfigured, supabase } from '../lib/supabase';
+import { accountHasPasswordLogin, emailsMatch } from '../utils/accountAuth';
 import { clearLocalAccountData, requestDeleteOwnAccount } from '../utils/accountDeletion';
 import {
   type AuthCallbackNotice,
@@ -27,6 +28,7 @@ interface AuthContextType {
   /** True after user opens a password-reset email link until they set a new password. */
   passwordRecoveryPending: boolean;
   signIn: (email: string, password: string) => Promise<{ error: any }>;
+  signInWithGoogle: () => Promise<{ error: { message: string } | null }>;
   signUp: (
     email: string,
     password: string,
@@ -38,7 +40,10 @@ interface AuthContextType {
   changePassword: (currentPassword: string, newPassword: string) => Promise<{ error: any }>;
   clearPasswordRecovery: () => void;
   signOut: () => Promise<void>;
-  deleteAccount: (password: string) => Promise<{ error: { message: string } | null }>;
+  deleteAccount: (confirmation: {
+    password?: string;
+    confirmEmail?: string;
+  }) => Promise<{ error: { message: string } | null }>;
   emailConfirmation: CapturedEmailConfirmation | null;
   authCallbackNotice: AuthCallbackNotice | null;
   dismissAuthCallbackNotice: () => void;
@@ -114,6 +119,21 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     return { error };
   };
 
+  const signInWithGoogle = async () => {
+    if (!isSupabaseConfigured) {
+      return { error: { message: 'Sign-in is not configured.' } };
+    }
+    const redirectTo = authRedirectTo();
+    const { error } = await supabase.auth.signInWithOAuth({
+      provider: 'google',
+      options: {
+        ...(redirectTo ? { redirectTo } : {}),
+        queryParams: { prompt: 'select_account' },
+      },
+    });
+    return { error };
+  };
+
   const signUp = async (
     email: string,
     password: string,
@@ -144,11 +164,17 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     return { error };
   };
 
+  const refreshUser = async () => {
+    const { data } = await supabase.auth.getUser();
+    if (data.user) setUser(data.user);
+  };
+
   const updatePassword = async (password: string) => {
     const { error } = await supabase.auth.updateUser({ password });
     if (!error) {
       persistPasswordRecoveryPending(false);
       setPasswordRecoveryPending(false);
+      await refreshUser();
     }
     return { error };
   };
@@ -166,6 +192,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       return { error: { message: 'Current password is incorrect.' } };
     }
     const { error } = await supabase.auth.updateUser({ password: newPassword });
+    if (!error) await refreshUser();
     return { error };
   };
 
@@ -180,18 +207,26 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     await supabase.auth.signOut();
   };
 
-  const deleteAccount = async (password: string) => {
+  const deleteAccount = async (confirmation: { password?: string; confirmEmail?: string }) => {
     const email = user?.email;
     const userId = user?.id;
-    if (!email) {
+    if (!user || !email) {
       return { error: { message: 'You must be signed in to delete your account.' } };
     }
-    const { error: verifyError } = await supabase.auth.signInWithPassword({
-      email,
-      password,
-    });
-    if (verifyError) {
-      return { error: { message: 'Current password is incorrect.' } };
+    if (accountHasPasswordLogin(user)) {
+      const password = confirmation.password ?? '';
+      if (!password) {
+        return { error: { message: 'Enter your current password.' } };
+      }
+      const { error: verifyError } = await supabase.auth.signInWithPassword({
+        email,
+        password,
+      });
+      if (verifyError) {
+        return { error: { message: 'Current password is incorrect.' } };
+      }
+    } else if (!emailsMatch(confirmation.confirmEmail ?? '', email)) {
+      return { error: { message: 'Type the email address for this account to confirm.' } };
     }
     const { error } = await requestDeleteOwnAccount({
       rpc: (fn) => supabase.rpc(fn),
@@ -216,6 +251,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         loading,
         passwordRecoveryPending,
         signIn,
+        signInWithGoogle,
         signUp,
         resetPassword,
         updatePassword,

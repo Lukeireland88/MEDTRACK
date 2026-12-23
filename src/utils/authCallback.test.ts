@@ -3,6 +3,7 @@ import {
   EMAIL_CONFIRMED_MESSAGE,
   GENERIC_AUTH_CALLBACK_ERROR_MESSAGE,
   OTP_EXPIRED_MESSAGE,
+  SIGN_IN_CANCELLED_MESSAGE,
   PASSWORD_RECOVERY_STORAGE_KEY,
   decodeConfirmationUrlValue,
   extractRawConfirmationUrl,
@@ -132,13 +133,29 @@ describe('auth callback hash inspection', () => {
 
   it('uses a friendly message for other errors', () => {
     const inspection = parseAuthCallbackParams(
-      '#error=access_denied&error_code=unexpected_failure&error_description=Technical+detail',
+      '#error=server_error&error_code=unexpected_failure&error_description=Technical+detail',
       ''
     );
     expect(noticeForAuthCallback(inspection)).toEqual({
       variant: 'error',
       message: GENERIC_AUTH_CALLBACK_ERROR_MESSAGE,
     });
+  });
+
+  it('treats a cancelled Google sign-in as a cancelled sign-in', () => {
+    const inspection = parseAuthCallbackParams(
+      '',
+      '?error=access_denied&error_description=The+user+cancelled+the+sign-in'
+    );
+    expect(noticeForAuthCallback(inspection)).toEqual({
+      variant: 'error',
+      message: SIGN_IN_CANCELLED_MESSAGE,
+    });
+  });
+
+  it('does not treat a Google OAuth code callback as email confirmation', () => {
+    const inspection = parseAuthCallbackParams('', '?code=oauth-code');
+    expect(noticeForAuthCallback(inspection)).toBeNull();
   });
 
   it('does not treat password recovery as email confirmation', () => {

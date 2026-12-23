@@ -56,6 +56,19 @@ Frontend checks are not the only enforcement.
 - Site URL: `https://mymedsrecord.co.uk`
 - Redirect URLs: `https://mymedsrecord.co.uk/**` and `http://localhost:5173/**` for local development
 
+## Google sign-in
+
+This repository does **not** prove that Google sign-in is already configured.
+
+1. In Google Cloud, create an OAuth **Web application** client.
+2. Authorised JavaScript origins: `https://mymedsrecord.co.uk` and `http://localhost:5173`.
+3. Authorised redirect URI: the callback URL shown in **Supabase Dashboard → Authentication → Providers → Google** (`https://<project-ref>.supabase.co/auth/v1/callback`).
+4. Enable **Google** in that Supabase provider page and paste the client ID and client secret.
+5. Do not commit the Google client secret.
+6. On the Google Auth consent screen, add the My Meds Record privacy policy and terms URLs.
+
+Keep **Confirm email** enabled for email-and-password accounts. Google accounts are confirmed by Google.
+
 ## Apply the latest database migration
 
 After review, apply `supabase/migrations` (including `20260916153000_force_rls_and_account_delete_hardening.sql`) to the production project using the Supabase CLI or Dashboard SQL editor. Do not drop production data.

@@ -5,7 +5,10 @@ export const OTP_EXPIRED_MESSAGE =
   'This confirmation link has expired or has already been used. Try signing in — your email may already be confirmed.';
 
 export const GENERIC_AUTH_CALLBACK_ERROR_MESSAGE =
-  'We could not confirm your email. Please try signing in, or request a new confirmation link if you still cannot access your account.';
+  'We could not complete sign-in. Please try again.';
+
+export const SIGN_IN_CANCELLED_MESSAGE =
+  'Sign-in was cancelled. You can try again when you are ready.';
 
 export const INVALID_CONFIRMATION_LINK_MESSAGE = 'This confirmation link is invalid.';
 
@@ -218,6 +221,9 @@ export function noticeForAuthCallback(inspection: AuthCallbackInspection): AuthC
   if (inspection.error || inspection.errorCode || inspection.errorDescription) {
     if (inspection.errorCode === 'otp_expired') {
       return { variant: 'error', message: OTP_EXPIRED_MESSAGE };
+    }
+    if (inspection.error === 'access_denied') {
+      return { variant: 'error', message: SIGN_IN_CANCELLED_MESSAGE };
     }
     return { variant: 'error', message: GENERIC_AUTH_CALLBACK_ERROR_MESSAGE };
   }

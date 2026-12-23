@@ -5,7 +5,7 @@ export default function TermsPage() {
     <LegalPageShell
       kicker="Terms"
       title="Terms of Use"
-      updated="Last updated 22 December 2026"
+      updated="Last updated 23 December 2026"
     >
       <p>
         These terms cover your use of My Meds Record at{' '}
@@ -59,8 +59,8 @@ export default function TermsPage() {
             replace clinical advice.
           </li>
           <li>
-            Protect your password and only use My Meds Record on devices you trust. Do not share
-            your login.
+            Protect your login, including any password or Google account you use to sign in, and
+            only use My Meds Record on devices you trust. Do not share your login.
           </li>
           <li>The app is for people aged 18 or over.</li>
         </ul>

@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Mail, Lock, AlertCircle } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
+import { accountHasPasswordLogin } from '../utils/accountAuth';
+import GoogleMark from './GoogleMark';
 import { useToast } from '../contexts/ToastContext';
 import {
   MIN_PASSWORD_LENGTH,
@@ -43,9 +45,12 @@ export default function AuthModal({
   const [info, setInfo] = useState('');
   const [loading, setLoading] = useState(false);
   const [healthConsent, setHealthConsent] = useState(false);
-  const { signIn, signUp, resetPassword, updatePassword, changePassword, signOut } = useAuth();
+  const { user, signIn, signInWithGoogle, signUp, resetPassword, updatePassword, changePassword, signOut } =
+    useAuth();
   const { showToast, showError } = useToast();
-  const requireCurrentPassword = mode === 'updatePassword' && !lockMode;
+  const hasPasswordLogin = accountHasPasswordLogin(user);
+  const requireCurrentPassword = mode === 'updatePassword' && !lockMode && hasPasswordLogin;
+  const showGoogleSignIn = mode === 'signin' || mode === 'signup';
 
   useEffect(() => {
     if (!isOpen) return;
@@ -98,7 +103,7 @@ export default function AuthModal({
       case 'forgot':
         return 'Reset password';
       case 'updatePassword':
-        return lockMode ? 'Choose a new password' : 'Change password';
+        return lockMode ? 'Choose a new password' : hasPasswordLogin ? 'Change password' : 'Set a password';
       default:
         return 'Sign in';
     }
@@ -107,15 +112,17 @@ export default function AuthModal({
   const descriptionForMode = (): string => {
     switch (mode) {
       case 'signup':
-        return 'Create an account with your email. Each account keeps its own medications and logs private.';
+        return 'Continue with Google, or create an account with your email. Each account keeps its own medications and logs private.';
       case 'forgot':
         return 'Enter your email and we will send a link to reset your password.';
       case 'updatePassword':
         return lockMode
           ? 'Enter a new password for your My Meds Record account. Closing this window signs you out — the reset link does not leave you signed in.'
-          : 'Confirm your current password, then choose a new one. You will stay signed in after it is saved.';
+          : hasPasswordLogin
+            ? 'Confirm your current password, then choose a new one. You will stay signed in after it is saved.'
+            : 'Choose a password if you also want to sign in with email. You can keep using Google either way.';
       default:
-        return 'Your medications stay private to your account.';
+        return 'Continue with Google, or sign in with email. Your medications stay private to your account.';
     }
   };
 
@@ -127,9 +134,29 @@ export default function AuthModal({
       case 'forgot':
         return 'Send reset link';
       case 'updatePassword':
-        return 'Save new password';
+        return hasPasswordLogin || lockMode ? 'Save new password' : 'Save password';
       default:
         return 'Sign in';
+    }
+  };
+
+  const handleGoogleSignIn = async () => {
+    setError('');
+    setInfo('');
+    setLoading(true);
+    try {
+      const { error: authError } = await signInWithGoogle();
+      if (authError) {
+        const message = authError.message || 'Could not start Google sign-in';
+        setError(message);
+        showError(message);
+      }
+    } catch (err) {
+      const message = err instanceof Error ? err.message : 'Could not start Google sign-in';
+      setError(message);
+      showError(message);
+    } finally {
+      setLoading(false);
     }
   };
 
@@ -272,6 +299,48 @@ export default function AuthModal({
     >
       <form onSubmit={handleSubmit} className="flex flex-col min-h-0 flex-1">
         <div className="p-4 sm:p-5 space-y-4">
+          {showGoogleSignIn && (
+            <div className="space-y-4">
+              <button
+                type="button"
+                onClick={() => void handleGoogleSignIn()}
+                disabled={loading}
+                className="inline-flex w-full items-center justify-center gap-3 rounded-xl border border-slate-300 bg-white px-4 py-3 text-sm font-semibold text-slate-800 hover:bg-slate-50 disabled:opacity-50"
+              >
+                <GoogleMark />
+                Continue with Google
+              </button>
+              {mode === 'signup' && (
+                <p className="text-sm leading-6 text-slate-600">
+                  If this is your first time, you will be asked to confirm health information consent
+                  after signing in. Please read the{' '}
+                  <Link
+                    to="/privacy"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="font-semibold text-brand-700 hover:text-brand-900"
+                  >
+                    Privacy Policy
+                  </Link>{' '}
+                  and{' '}
+                  <Link
+                    to="/terms"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="font-semibold text-brand-700 hover:text-brand-900"
+                  >
+                    Terms of Use
+                  </Link>
+                  .
+                </p>
+              )}
+              <div className="flex items-center gap-3" aria-hidden>
+                <span className="h-px flex-1 bg-slate-200" />
+                <span className="text-xs font-semibold uppercase tracking-wide text-slate-400">or</span>
+                <span className="h-px flex-1 bg-slate-200" />
+              </div>
+            </div>
+          )}
           {error && (
             <div
               className="bg-rose-50 border border-rose-200 rounded-xl p-3 flex items-start gap-2"
@@ -399,7 +468,7 @@ export default function AuthModal({
                     onClick={() => switchMode('signup')}
                     className="font-semibold text-brand-700 hover:text-brand-900"
                   >
-                    Sign up with email
+                    Create an account
                   </button>
                 </>
               )}

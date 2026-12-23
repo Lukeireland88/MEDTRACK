@@ -5,7 +5,7 @@ export default function PrivacyPage() {
     <LegalPageShell
       kicker="Privacy"
       title="Privacy Policy"
-      updated="Last updated 22 December 2026"
+      updated="Last updated 23 December 2026"
     >
       <p>
         This policy explains what My Meds Record collects, why we use it, who we share it with, and
@@ -41,8 +41,13 @@ export default function PrivacyPage() {
         <ul className="list-disc space-y-1 pl-5">
           <li>Your email address</li>
           <li>
-            Your password, stored only as a cryptographic hash by our authentication provider. We
-            cannot read it
+            If you create an account with email, your password, stored only as a cryptographic hash
+            by our authentication provider. We cannot read it
+          </li>
+          <li>
+            If you continue with Google, the fact that this account uses Google sign-in. Google may
+            also share your name and profile picture with our authentication provider. We use the
+            email address to identify the account
           </li>
           <li>The fact that your email address has been confirmed, and the time you sign in</li>
         </ul>
@@ -79,7 +84,7 @@ export default function PrivacyPage() {
 
       <LegalSection title="Why we use it">
         <p>
-          We use your email address, password and appearance settings because we need them to
+          We use your email address, sign-in details and appearance settings because we need them to
           provide the free account you asked for. There is no charge for that account. The UK GDPR
           lawful basis is Article 6(1)(b): processing needed to provide a service someone has
           requested.
@@ -88,11 +93,11 @@ export default function PrivacyPage() {
           Medication records, dose history, seizure logs, measurements, visits and notes can reveal
           information about your health. That is special category data. We process it only with your
           explicit consent (Article 6(1)(a) and Article 9(2)(a)). You give that consent by ticking
-          an unticked checkbox when you create an account, or later if you are asked to confirm it
-          after signing in. The checkbox explains that we will process the health information you
-          choose to enter so the app can keep your personal medication and health record. We only
-          store health information you add. The time of consent and the Privacy Policy version are
-          saved with your account.
+          an unticked checkbox when you create an account with email, or after signing in if you
+          continue with Google or are asked to confirm consent later. The checkbox explains that we
+          will process the health information you choose to enter so the app can keep your personal
+          medication and health record. We only store health information you add. The time of
+          consent and the Privacy Policy version are saved with your account.
         </p>
         <p>
           You can withdraw that consent at any time from{' '}
@@ -129,6 +134,12 @@ export default function PrivacyPage() {
             Those emails contain a link. They do not include your medication records
           </li>
           <li>
+            Google, if you choose Continue with Google. Google confirms who you are and shares your
+            email address with us so we can create or open your account. We do not ask Google for
+            access to Gmail, Drive or other Google services, and we do not send your medication
+            records to Google
+          </li>
+          <li>
             Amazon Web Services hosts the Supabase project that stores your account and records
           </li>
           <li>
@@ -158,6 +169,10 @@ export default function PrivacyPage() {
           UK-approved transfer safeguards in those terms.
         </p>
         <p>
+          If you continue with Google, Google also processes the sign-in. Google is a United States
+          company. That sign-in uses your Google account details, not your medication records.
+        </p>
+        <p>
           There is no separate file store. We do not upload documents or photos.
         </p>
       </LegalSection>
@@ -177,9 +192,11 @@ export default function PrivacyPage() {
       <LegalSection title="Deleting your account">
         <p>
           From <LegalLink to="/settings">Settings</LegalLink> you can permanently delete your
-          account. The app asks for your password, then a protected server-side function deletes the
-          signed-in login and the medication records, schedules, dose history, notes, observations
-          and settings stored with that account. This cannot be undone.
+          account. If the account has a password, the app asks for that password. If you sign in
+          with Google only, the app asks you to type the email address for the account. A protected
+          server-side function then deletes the signed-in login and the medication records,
+          schedules, dose history, notes, observations and settings stored with that account. This
+          cannot be undone.
         </p>
         <p>
           The sign-in session in this browser is cleared, and the appearance settings saved for that
@@ -266,8 +283,8 @@ export default function PrivacyPage() {
         <p>
           Information is sent over HTTPS. Database access is restricted so a signed-in account can
           only read and change its own records, and passwords are stored as hashes. No online
-          service can promise perfect security. Use a password you do not use elsewhere, do not share
-          your login, and only use My Meds Record on devices you trust.
+          service can promise perfect security. If you use a password, choose one you do not use
+          elsewhere. Do not share your login, and only use My Meds Record on devices you trust.
         </p>
       </LegalSection>
 

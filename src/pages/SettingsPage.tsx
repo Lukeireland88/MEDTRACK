@@ -10,6 +10,8 @@ import { useAuth } from '../contexts/AuthContext';
 import { useConfirm } from '../contexts/ConfirmContext';
 import { useToast } from '../contexts/ToastContext';
 import { downloadAccountDataExport } from '../utils/exportAccountData';
+import { accountHasPasswordLogin, accountSignInSummary } from '../utils/accountAuth';
+import type { DeleteAccountConfirmation } from '../components/DeleteAccountModal';
 import { withdrawHealthConsent } from '../utils/healthConsent';
 import { useHealthConsent } from '../hooks/useHealthConsent';
 import {
@@ -102,11 +104,11 @@ export default function SettingsPage() {
     }
   };
 
-  const handleDeleteAccount = async (password: string) => {
+  const handleDeleteAccount = async (confirmation: DeleteAccountConfirmation) => {
     setDeleteError('');
     setDeleting(true);
     try {
-      const { error } = await deleteAccount(password);
+      const { error } = await deleteAccount(confirmation);
       if (error) {
         setDeleteError(error.message);
         return;
@@ -166,10 +168,13 @@ export default function SettingsPage() {
                 <div className="min-w-0 flex-1">
                   <div className="font-semibold text-slate-900">Account</div>
                   <p className="mt-0.5 text-sm text-slate-600">
-                    Signed in as {user.email}. Change the password for this account.
+                    {accountSignInSummary(user)}{' '}
+                    {accountHasPasswordLogin(user)
+                      ? 'Change the password for this account.'
+                      : 'Set a password if you also want to sign in with email.'}
                   </p>
                   <span className="mt-2 inline-block text-sm font-semibold text-brand-700">
-                    Change password →
+                    {accountHasPasswordLogin(user) ? 'Change password →' : 'Set a password →'}
                   </span>
                 </div>
               </button>
@@ -185,7 +190,7 @@ export default function SettingsPage() {
                 <div className="min-w-0 flex-1">
                   <div className="font-semibold text-slate-900">Account</div>
                   <p className="mt-0.5 text-sm text-slate-600">
-                    Sign in to change your password and sync medications across devices.
+                    Sign in to manage your account and sync medications across devices.
                   </p>
                   <span className="mt-2 inline-block text-sm font-semibold text-brand-700">
                     Sign in →
@@ -519,6 +524,7 @@ export default function SettingsPage() {
         <DeleteAccountModal
           isOpen={deleteOpen}
           email={user.email}
+          requiresPassword={accountHasPasswordLogin(user)}
           loading={deleting}
           error={deleteError}
           onClose={() => setDeleteOpen(false)}
