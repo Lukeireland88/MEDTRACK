@@ -39,6 +39,8 @@ export function medicationEditPath(medicationId: string): string {
   return `/medications/${medicationId}/edit`;
 }
 
+export const SIGNED_OUT_PATH = '/signed-out';
+
 export function isAppShellPath(pathname: string): boolean {
   return (
     pathname === '/' ||

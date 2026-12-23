@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { Archive, ArrowLeft, Download, Hand, ListOrdered, Lock, LogOut, Paintbrush, Pill, Settings, Shield, Trash2 } from 'lucide-react';
 import ManageTimeSlotsModal from '../components/ManageTimeSlotsModal';
 import EndedCoursesModal from '../components/EndedCoursesModal';
@@ -11,6 +11,7 @@ import { useConfirm } from '../contexts/ConfirmContext';
 import { useToast } from '../contexts/ToastContext';
 import { downloadAccountDataExport } from '../utils/exportAccountData';
 import { accountHasPasswordLogin, accountSignInSummary } from '../utils/accountAuth';
+import { SIGNED_OUT_PATH } from '../utils/appNav';
 import type { DeleteAccountConfirmation } from '../components/DeleteAccountModal';
 import { withdrawHealthConsent } from '../utils/healthConsent';
 import { useHealthConsent } from '../hooks/useHealthConsent';
@@ -34,6 +35,7 @@ type AuthModalMode = 'signin' | 'updatePassword';
 
 export default function SettingsPage() {
   const { user, deleteAccount, signOut } = useAuth();
+  const navigate = useNavigate();
   const { confirm } = useConfirm();
   const { showToast, showError } = useToast();
   const consent = useHealthConsent();
@@ -124,6 +126,15 @@ export default function SettingsPage() {
 
   const selectHandedness = (value: Handedness) => {
     setHandedness(value);
+  };
+
+  const handleSignOut = async () => {
+    try {
+      await signOut();
+      navigate(SIGNED_OUT_PATH, { replace: true });
+    } catch (err) {
+      showError(err instanceof Error ? err.message : 'Could not sign out.');
+    }
   };
 
   return (
@@ -476,7 +487,7 @@ export default function SettingsPage() {
             <li>
               <button
                 type="button"
-                onClick={() => void signOut()}
+                onClick={() => void handleSignOut()}
                 className="flex w-full items-start gap-4 rounded-2xl surface-glass-interactive p-4 text-left"
               >
                 <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-slate-100 text-slate-700">

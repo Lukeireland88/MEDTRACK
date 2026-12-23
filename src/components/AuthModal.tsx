@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { Mail, Lock, AlertCircle } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
 import { accountHasPasswordLogin } from '../utils/accountAuth';
@@ -17,6 +17,7 @@ import {
   HEALTH_CONSENT_VERSION,
   recordHealthConsent,
 } from '../utils/healthConsent';
+import { SIGNED_OUT_PATH } from '../utils/appNav';
 import Modal from './ui/Modal';
 import Button from './ui/Button';
 
@@ -48,6 +49,7 @@ export default function AuthModal({
   const [healthConsent, setHealthConsent] = useState(false);
   const { user, signIn, signInWithGoogle, signInWithMicrosoft, signUp, resetPassword, updatePassword, changePassword, signOut } =
     useAuth();
+  const navigate = useNavigate();
   const { showToast, showError } = useToast();
   const hasPasswordLogin = accountHasPasswordLogin(user);
   const requireCurrentPassword = mode === 'updatePassword' && !lockMode && hasPasswordLogin;
@@ -79,6 +81,7 @@ export default function AuthModal({
       await signOut();
       resetForm();
       setMode(initialMode);
+      navigate(SIGNED_OUT_PATH, { replace: true });
       return;
     }
     onClose();

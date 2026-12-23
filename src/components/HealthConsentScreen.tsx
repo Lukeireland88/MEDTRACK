@@ -1,10 +1,11 @@
 import { useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { Shield } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
 import { usePageBackgroundProps } from '../contexts/PreferencesContext';
 import { HEALTH_CONSENT_LABEL, recordHealthConsent } from '../utils/healthConsent';
 import Button from './ui/Button';
+import { SIGNED_OUT_PATH } from '../utils/appNav';
 
 export default function HealthConsentScreen({
   onConsented,
@@ -14,10 +15,16 @@ export default function HealthConsentScreen({
   loadError?: string;
 }) {
   const { user, signOut } = useAuth();
+  const navigate = useNavigate();
   const pageBg = usePageBackgroundProps();
   const [checked, setChecked] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
+
+  const handleSignOut = async () => {
+    await signOut();
+    navigate(SIGNED_OUT_PATH, { replace: true });
+  };
 
   const handleContinue = async () => {
     if (!user || !checked) return;
@@ -87,7 +94,12 @@ export default function HealthConsentScreen({
             >
               {saving ? 'Saving…' : 'Continue'}
             </Button>
-            <Button type="button" variant="secondary" onClick={() => void signOut()} className="flex-1 py-3">
+            <Button
+              type="button"
+              variant="secondary"
+              onClick={() => void handleSignOut()}
+              className="flex-1 py-3"
+            >
               Sign out
             </Button>
           </div>

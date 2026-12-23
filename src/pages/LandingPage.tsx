@@ -17,6 +17,8 @@ import {
   Sparkles,
   X,
 } from 'lucide-react';
+import GoogleMark from '../components/GoogleMark';
+import MicrosoftMark from '../components/MicrosoftMark';
 import Button from '../components/ui/Button';
 
 interface LandingPageProps {
@@ -168,6 +170,17 @@ export default function LandingPage({ onSignIn, onCreateAccount }: LandingPagePr
                   I already have an account
                 </Button>
               </div>
+
+              <p className="mt-4 flex items-start gap-2.5 text-sm leading-6 text-slate-600">
+                <span className="mt-0.5 flex shrink-0 items-center gap-1.5" aria-hidden>
+                  <GoogleMark className="h-4 w-4" />
+                  <MicrosoftMark className="h-4 w-4" />
+                </span>
+                <span>
+                  Create a free account with Google, Microsoft, or email. Google and Microsoft only
+                  confirm who you are. Your medication records stay in your account.
+                </span>
+              </p>
 
               <ul className="mt-6 flex flex-wrap gap-2">
                 {freePoints.map((point) => (
@@ -401,8 +414,9 @@ export default function LandingPage({ onSignIn, onCreateAccount }: LandingPagePr
                 </h2>
                 <p className="mt-3 max-w-3xl leading-7 text-brand-100">
                   My Meds Record uses account-based access so your medication and tracking records are
-                  kept separate from other users. Never share your login, and only use My Meds Record
-                  on devices you trust.
+                  kept separate from other users. You can sign in with Google, Microsoft, or email.
+                  Google and Microsoft only confirm who you are. Never share your login, and only use
+                  My Meds Record on devices you trust.
                 </p>
               </div>
             </div>
@@ -425,6 +439,16 @@ export default function LandingPage({ onSignIn, onCreateAccount }: LandingPagePr
                 <dd className="mt-2 text-base leading-7 text-slate-600">
                   Yes. My Meds Record is free to use in the United Kingdom, with no subscription and
                   no advertising.
+                </dd>
+              </div>
+              <div>
+                <dt className="text-lg font-bold text-slate-950">
+                  Do I need a password?
+                </dt>
+                <dd className="mt-2 text-base leading-7 text-slate-600">
+                  You can continue with Google or Microsoft. You can also create an account with
+                  email and a password. Google and Microsoft only confirm who you are. Your
+                  medication records stay in your account.
                 </dd>
               </div>
               <div>
@@ -465,8 +489,8 @@ export default function LandingPage({ onSignIn, onCreateAccount }: LandingPagePr
               Ready for a clearer view of your medication?
             </h2>
             <p className="mx-auto mt-4 max-w-2xl text-lg leading-8 text-slate-300">
-              Create a free account and set up your first medication record in just a few minutes.
-              There is no subscription and no advertising.
+              Create a free account with Google, Microsoft, or email, then set up your first
+              medication record in just a few minutes. There is no subscription and no advertising.
             </p>
             <Button onClick={onCreateAccount} className="mt-8 px-7 py-3.5 text-base">
               Get started

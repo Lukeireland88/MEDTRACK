@@ -41,6 +41,12 @@ const PUBLIC_PAGES: Record<string, PageSeo> = {
     canonicalPath: '/terms',
     index: true,
   },
+  '/signed-out': {
+    title: 'Signed out | My Meds Record',
+    description: 'You have signed out of My Meds Record on this device.',
+    canonicalPath: '/signed-out',
+    index: false,
+  },
 };
 
 export function seoForPath(pathname: string, signedIn: boolean): PageSeo {

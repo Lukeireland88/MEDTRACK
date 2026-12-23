@@ -5,6 +5,7 @@ import HistoryReportPage from './pages/HistoryReportPage';
 import SettingsPage from './pages/SettingsPage';
 import PrivacyPage from './pages/PrivacyPage';
 import TermsPage from './pages/TermsPage';
+import SignedOutPage from './pages/SignedOutPage';
 import MedicationFormPage from './pages/MedicationFormPage';
 import ObservePickerPage from './pages/ObservePickerPage';
 import LogSeizurePage from './pages/LogSeizurePage';
@@ -83,6 +84,7 @@ export default function App() {
             <Route path="/settings" element={<SettingsPage />} />
             <Route path="/privacy" element={<PrivacyPage />} />
             <Route path="/terms" element={<TermsPage />} />
+            <Route path="/signed-out" element={<SignedOutPage />} />
           </Routes>
         </AppPageTransition>
       </div>

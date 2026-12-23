@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   appShellTabIndex,
   appShellTransitionDirection,
+  SIGNED_OUT_PATH,
   historyHrefFromTracker,
   isAppShellPath,
   medicationEditPath,
@@ -49,6 +50,7 @@ describe('app nav helpers', () => {
     expect(isAppShellPath('/medications/abc/edit')).toBe(true);
     expect(isAppShellPath('/privacy')).toBe(false);
     expect(isAppShellPath('/terms')).toBe(false);
+    expect(isAppShellPath(SIGNED_OUT_PATH)).toBe(false);
   });
 
   it('reads the remembered tracker date for observation pages', () => {

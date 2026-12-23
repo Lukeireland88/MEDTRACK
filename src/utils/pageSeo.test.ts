@@ -38,6 +38,8 @@ describe('public homepage SEO', () => {
     for (const phrase of HOME_SEO_PHRASES) {
       expect(landing.toLowerCase()).toContain(phrase.toLowerCase());
     }
+    expect(landing).toMatch(/Google, Microsoft, or email/);
+    expect(landing).toMatch(/Do I need a password\?/);
 
     const sitemap = read('public/sitemap.xml');
     expect(sitemap).toContain('https://mymedsrecord.co.uk/');
@@ -47,6 +49,7 @@ describe('public homepage SEO', () => {
     const robots = read('public/robots.txt');
     expect(robots).toContain('Sitemap: https://mymedsrecord.co.uk/sitemap.xml');
     expect(robots).toContain('Disallow: /history');
+    expect(robots).toContain('Disallow: /signed-out');
   });
 
   it('gives public pages their own canonical URLs and keeps signed-in screens out of the index', () => {
@@ -57,5 +60,7 @@ describe('public homepage SEO', () => {
     expect(seoForPath('/terms', false).title).toMatch(/Terms of Use/);
     expect(seoForPath('/', true).index).toBe(false);
     expect(seoForPath('/history', true).index).toBe(false);
+    expect(seoForPath('/signed-out', false).index).toBe(false);
+    expect(seoForPath('/signed-out', false).title).toMatch(/Signed out/);
   });
 });
