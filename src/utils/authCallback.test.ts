@@ -142,7 +142,7 @@ describe('auth callback hash inspection', () => {
     });
   });
 
-  it('treats a cancelled Google sign-in as a cancelled sign-in', () => {
+  it('treats a cancelled social sign-in as a cancelled sign-in', () => {
     const inspection = parseAuthCallbackParams(
       '',
       '?error=access_denied&error_description=The+user+cancelled+the+sign-in'
@@ -153,7 +153,7 @@ describe('auth callback hash inspection', () => {
     });
   });
 
-  it('does not treat a Google OAuth code callback as email confirmation', () => {
+  it('does not treat an OAuth code callback as email confirmation', () => {
     const inspection = parseAuthCallbackParams('', '?code=oauth-code');
     expect(noticeForAuthCallback(inspection)).toBeNull();
   });

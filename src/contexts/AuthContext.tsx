@@ -29,6 +29,7 @@ interface AuthContextType {
   passwordRecoveryPending: boolean;
   signIn: (email: string, password: string) => Promise<{ error: any }>;
   signInWithGoogle: () => Promise<{ error: { message: string } | null }>;
+  signInWithMicrosoft: () => Promise<{ error: { message: string } | null }>;
   signUp: (
     email: string,
     password: string,
@@ -119,20 +120,28 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     return { error };
   };
 
-  const signInWithGoogle = async () => {
+  const signInWithOAuthProvider = async (
+    provider: 'google' | 'azure',
+    extra?: { scopes?: string }
+  ) => {
     if (!isSupabaseConfigured) {
       return { error: { message: 'Sign-in is not configured.' } };
     }
     const redirectTo = authRedirectTo();
     const { error } = await supabase.auth.signInWithOAuth({
-      provider: 'google',
+      provider,
       options: {
         ...(redirectTo ? { redirectTo } : {}),
+        ...(extra?.scopes ? { scopes: extra.scopes } : {}),
         queryParams: { prompt: 'select_account' },
       },
     });
     return { error };
   };
+
+  const signInWithGoogle = async () => signInWithOAuthProvider('google');
+
+  const signInWithMicrosoft = async () => signInWithOAuthProvider('azure', { scopes: 'email' });
 
   const signUp = async (
     email: string,
@@ -252,6 +261,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         passwordRecoveryPending,
         signIn,
         signInWithGoogle,
+        signInWithMicrosoft,
         signUp,
         resetPassword,
         updatePassword,

@@ -69,6 +69,21 @@ This repository does **not** prove that Google sign-in is already configured.
 
 Keep **Confirm email** enabled for email-and-password accounts. Google accounts are confirmed by Google.
 
+## Microsoft sign-in
+
+This repository does **not** prove that Microsoft sign-in is already configured.
+
+1. In Microsoft Entra ID, register an app named **My Meds Record**.
+2. Supported account types: personal Microsoft accounts and work or school accounts.
+3. Platform: **Web**. Redirect URI: the callback URL shown in **Supabase Dashboard → Authentication → Providers → Azure** (`https://<project-ref>.supabase.co/auth/v1/callback`).
+4. Create a client secret and copy the **Value**, not the secret ID.
+5. Add the optional `email` and `xms_edov` claims on the ID token.
+6. Enable **Azure** in the Supabase provider page and paste the client ID and client secret.
+7. Do not commit the Microsoft client secret.
+8. Add the My Meds Record homepage, privacy policy and terms URLs on the Azure app branding page.
+
+Keep **Confirm email** enabled for email-and-password accounts. Microsoft accounts are confirmed by Microsoft.
+
 ## Apply the latest database migration
 
 After review, apply `supabase/migrations` (including `20260916153000_force_rls_and_account_delete_hardening.sql`) to the production project using the Supabase CLI or Dashboard SQL editor. Do not drop production data.

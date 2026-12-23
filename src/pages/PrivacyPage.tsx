@@ -45,9 +45,9 @@ export default function PrivacyPage() {
             by our authentication provider. We cannot read it
           </li>
           <li>
-            If you continue with Google, the fact that this account uses Google sign-in. Google may
-            also share your name and profile picture with our authentication provider. We use the
-            email address to identify the account
+            If you continue with Google or Microsoft, the fact that this account uses that sign-in.
+            Google or Microsoft may also share your name and profile picture with our authentication
+            provider. We use the email address to identify the account
           </li>
           <li>The fact that your email address has been confirmed, and the time you sign in</li>
         </ul>
@@ -94,7 +94,7 @@ export default function PrivacyPage() {
           information about your health. That is special category data. We process it only with your
           explicit consent (Article 6(1)(a) and Article 9(2)(a)). You give that consent by ticking
           an unticked checkbox when you create an account with email, or after signing in if you
-          continue with Google or are asked to confirm consent later. The checkbox explains that we
+          continue with Google or Microsoft, or are asked to confirm consent later. The checkbox explains that we
           will process the health information you choose to enter so the app can keep your personal
           medication and health record. We only store health information you add. The time of
           consent and the Privacy Policy version are saved with your account.
@@ -140,6 +140,12 @@ export default function PrivacyPage() {
             records to Google
           </li>
           <li>
+            Microsoft, if you choose Continue with Microsoft. Microsoft confirms who you are and
+            shares your email address with us so we can create or open your account. We do not ask
+            Microsoft for access to Outlook, OneDrive or other Microsoft services, and we do not
+            send your medication records to Microsoft
+          </li>
+          <li>
             Amazon Web Services hosts the Supabase project that stores your account and records
           </li>
           <li>
@@ -173,6 +179,11 @@ export default function PrivacyPage() {
           company. That sign-in uses your Google account details, not your medication records.
         </p>
         <p>
+          If you continue with Microsoft, Microsoft also processes the sign-in. Microsoft is a
+          United States company. That sign-in uses your Microsoft account details, not your
+          medication records.
+        </p>
+        <p>
           There is no separate file store. We do not upload documents or photos.
         </p>
       </LegalSection>
@@ -193,7 +204,7 @@ export default function PrivacyPage() {
         <p>
           From <LegalLink to="/settings">Settings</LegalLink> you can permanently delete your
           account. If the account has a password, the app asks for that password. If you sign in
-          with Google only, the app asks you to type the email address for the account. A protected
+          with Google or Microsoft only, the app asks you to type the email address for the account. A protected
           server-side function then deletes the signed-in login and the medication records,
           schedules, dose history, notes, observations and settings stored with that account. This
           cannot be undone.

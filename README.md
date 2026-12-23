@@ -4,7 +4,7 @@ A calm, simple way to organise daily medications, record doses and keep a useful
 
 ## Features
 
-- **Authentication**: Sign up and sign in with Supabase Auth (Google, or email and password). Data is scoped per user via Row Level Security.
+- **Authentication**: Sign up and sign in with Supabase Auth (Google, Microsoft, or email and password). Data is scoped per user via Row Level Security.
 - **Daily tracker** (`/`): Pick a date and time-of-day slot; check off doses and see what is still due.
 - **Date navigation**: Previous/next day, tap the date to open the calendar, and **Back to today** when you are not on today. Month and year can be chosen from the calendar.
 - **Time-of-day slots**: Morning, Lunch, Evening, and Night (only slots that exist in your data are offered). Default slot follows the current time.
@@ -68,6 +68,8 @@ In **Authentication → URL configuration**:
 In **Authentication → Providers → Email**: keep **Confirm email** enabled.
 
 In **Authentication → Providers → Google**: enable the provider and paste the Google Cloud **Web client ID** and **client secret**. In Google Cloud, set the authorised JavaScript origins to `https://mymedsrecord.co.uk` and `http://localhost:5173`, and set the authorised redirect URI to the callback URL shown on the Supabase Google provider page (`https://<project-ref>.supabase.co/auth/v1/callback`).
+
+In **Authentication → Providers → Azure**: enable the provider and paste the Microsoft Entra **Application (client) ID** and **client secret**. In Azure, register a **Web** app that supports personal Microsoft accounts and work or school accounts, and set the redirect URI to the callback URL shown on the Supabase Azure provider page (`https://<project-ref>.supabase.co/auth/v1/callback`). Request the `email` scope. Do not commit the Microsoft client secret.
 
 Set the **minimum password length to 8 characters** in the Supabase Dashboard (this is not stored in the repository). Frontend validation is not enough on its own.
 

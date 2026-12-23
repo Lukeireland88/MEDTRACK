@@ -59,7 +59,7 @@ export default function TermsPage() {
             replace clinical advice.
           </li>
           <li>
-            Protect your login, including any password or Google account you use to sign in, and
+            Protect your login, including any password, Google account or Microsoft account you use to sign in, and
             only use My Meds Record on devices you trust. Do not share your login.
           </li>
           <li>The app is for people aged 18 or over.</li>

@@ -13,7 +13,7 @@ function addProvider(target: Set<string>, value: unknown) {
   }
 }
 
-/** Providers attached to the signed-in account, such as `email` or `google`. */
+/** Providers attached to the signed-in account, such as `email`, `google` or `azure`. */
 export function accountProviders(user: AccountAuthUser | null | undefined): string[] {
   const found = new Set<string>();
   for (const identity of user?.identities ?? []) {
@@ -31,6 +31,23 @@ export function accountUsesGoogle(user: AccountAuthUser | null | undefined): boo
   return accountProviders(user).includes('google');
 }
 
+export function accountUsesMicrosoft(user: AccountAuthUser | null | undefined): boolean {
+  return accountProviders(user).includes('azure');
+}
+
+function oauthSignInLabels(user: AccountAuthUser | null | undefined): string[] {
+  const labels: string[] = [];
+  if (accountUsesGoogle(user)) labels.push('Google');
+  if (accountUsesMicrosoft(user)) labels.push('Microsoft');
+  return labels;
+}
+
+function joinSignInMethods(methods: string[]): string {
+  if (methods.length <= 1) return methods[0] ?? '';
+  if (methods.length === 2) return `${methods[0]} and ${methods[1]}`;
+  return `${methods.slice(0, -1).join(', ')} and ${methods[methods.length - 1]}`;
+}
+
 /**
  * True when the account can sign in with email and password.
  * Existing email accounts stay on the password path if provider metadata is missing.
@@ -38,7 +55,7 @@ export function accountUsesGoogle(user: AccountAuthUser | null | undefined): boo
 export function accountHasPasswordLogin(user: AccountAuthUser | null | undefined): boolean {
   const providers = accountProviders(user);
   if (providers.includes('email')) return true;
-  if (providers.includes('google')) return false;
+  if (providers.includes('google') || providers.includes('azure')) return false;
   return true;
 }
 
@@ -48,17 +65,17 @@ export function emailsMatch(left: string, right: string): boolean {
 
 export function accountSignInSummary(user: AccountAuthUser | null | undefined): string {
   const email = user?.email?.trim();
-  const google = accountUsesGoogle(user);
+  const oauth = oauthSignInLabels(user);
   const password = accountHasPasswordLogin(user);
-  if (email && google && password) {
-    return `Signed in as ${email} with Google and a password.`;
-  }
-  if (email && google) {
-    return `Signed in as ${email} with Google.`;
+  const methods = password && oauth.length > 0 ? [...oauth, 'a password'] : oauth;
+  const methodText = joinSignInMethods(methods);
+
+  if (email && methodText) {
+    return `Signed in as ${email} with ${methodText}.`;
   }
   if (email) {
     return `Signed in as ${email}.`;
   }
-  if (google) return 'Signed in with Google.';
+  if (methodText) return `Signed in with ${methodText}.`;
   return 'Signed in.';
 }

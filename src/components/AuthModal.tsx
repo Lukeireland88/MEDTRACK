@@ -4,6 +4,7 @@ import { Mail, Lock, AlertCircle } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
 import { accountHasPasswordLogin } from '../utils/accountAuth';
 import GoogleMark from './GoogleMark';
+import MicrosoftMark from './MicrosoftMark';
 import { useToast } from '../contexts/ToastContext';
 import {
   MIN_PASSWORD_LENGTH,
@@ -45,12 +46,12 @@ export default function AuthModal({
   const [info, setInfo] = useState('');
   const [loading, setLoading] = useState(false);
   const [healthConsent, setHealthConsent] = useState(false);
-  const { user, signIn, signInWithGoogle, signUp, resetPassword, updatePassword, changePassword, signOut } =
+  const { user, signIn, signInWithGoogle, signInWithMicrosoft, signUp, resetPassword, updatePassword, changePassword, signOut } =
     useAuth();
   const { showToast, showError } = useToast();
   const hasPasswordLogin = accountHasPasswordLogin(user);
   const requireCurrentPassword = mode === 'updatePassword' && !lockMode && hasPasswordLogin;
-  const showGoogleSignIn = mode === 'signin' || mode === 'signup';
+  const showSocialSignIn = mode === 'signin' || mode === 'signup';
 
   useEffect(() => {
     if (!isOpen) return;
@@ -112,7 +113,7 @@ export default function AuthModal({
   const descriptionForMode = (): string => {
     switch (mode) {
       case 'signup':
-        return 'Continue with Google, or create an account with your email. Each account keeps its own medications and logs private.';
+        return 'Continue with Google or Microsoft, or create an account with your email. Each account keeps its own medications and logs private.';
       case 'forgot':
         return 'Enter your email and we will send a link to reset your password.';
       case 'updatePassword':
@@ -120,9 +121,9 @@ export default function AuthModal({
           ? 'Enter a new password for your My Meds Record account. Closing this window signs you out — the reset link does not leave you signed in.'
           : hasPasswordLogin
             ? 'Confirm your current password, then choose a new one. You will stay signed in after it is saved.'
-            : 'Choose a password if you also want to sign in with email. You can keep using Google either way.';
+            : 'Choose a password if you also want to sign in with email. You can keep using Google or Microsoft either way.';
       default:
-        return 'Continue with Google, or sign in with email. Your medications stay private to your account.';
+        return 'Continue with Google or Microsoft, or sign in with email. Your medications stay private to your account.';
     }
   };
 
@@ -140,19 +141,22 @@ export default function AuthModal({
     }
   };
 
-  const handleGoogleSignIn = async () => {
+  const handleSocialSignIn = async (
+    startSignIn: () => Promise<{ error: { message: string } | null }>,
+    fallbackMessage: string
+  ) => {
     setError('');
     setInfo('');
     setLoading(true);
     try {
-      const { error: authError } = await signInWithGoogle();
+      const { error: authError } = await startSignIn();
       if (authError) {
-        const message = authError.message || 'Could not start Google sign-in';
+        const message = authError.message || fallbackMessage;
         setError(message);
         showError(message);
       }
     } catch (err) {
-      const message = err instanceof Error ? err.message : 'Could not start Google sign-in';
+      const message = err instanceof Error ? err.message : fallbackMessage;
       setError(message);
       showError(message);
     } finally {
@@ -299,16 +303,27 @@ export default function AuthModal({
     >
       <form onSubmit={handleSubmit} className="flex flex-col min-h-0 flex-1">
         <div className="p-4 sm:p-5 space-y-4">
-          {showGoogleSignIn && (
+          {showSocialSignIn && (
             <div className="space-y-4">
               <button
                 type="button"
-                onClick={() => void handleGoogleSignIn()}
+                onClick={() => void handleSocialSignIn(signInWithGoogle, 'Could not start Google sign-in')}
                 disabled={loading}
                 className="inline-flex w-full items-center justify-center gap-3 rounded-xl border border-slate-300 bg-white px-4 py-3 text-sm font-semibold text-slate-800 hover:bg-slate-50 disabled:opacity-50"
               >
                 <GoogleMark />
                 Continue with Google
+              </button>
+              <button
+                type="button"
+                onClick={() =>
+                  void handleSocialSignIn(signInWithMicrosoft, 'Could not start Microsoft sign-in')
+                }
+                disabled={loading}
+                className="inline-flex w-full items-center justify-center gap-3 rounded-xl border border-slate-300 bg-white px-4 py-3 text-sm font-semibold text-slate-800 hover:bg-slate-50 disabled:opacity-50"
+              >
+                <MicrosoftMark />
+                Continue with Microsoft
               </button>
               {mode === 'signup' && (
                 <p className="text-sm leading-6 text-slate-600">
