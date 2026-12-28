@@ -119,19 +119,19 @@ function FormSection({
   children: ReactNode;
 }) {
   return (
-    <section className="overflow-hidden rounded-2xl border border-brand-100 bg-white shadow-sm">
-      <div className="flex items-center gap-2 bg-brand-50 px-3.5 py-2.5">
+    <section className="overflow-hidden rounded-xl border border-brand-100 bg-white shadow-sm">
+      <div className="flex items-center gap-1.5 bg-brand-50 px-3 py-1.5">
         <span className="text-brand-600">{icon}</span>
         <h2 className="min-w-0 flex-1 text-sm font-bold text-slate-900">{title}</h2>
-        {optional ? <span className="text-xs font-medium text-slate-500">Optional</span> : null}
+        {optional ? <span className="text-[11px] font-medium text-slate-500">Optional</span> : null}
       </div>
-      <div className="space-y-4 p-3.5 sm:p-4">{children}</div>
+      <div className="space-y-2.5 p-3">{children}</div>
     </section>
   );
 }
 
 function choiceCardClass(selected: boolean) {
-  return `flex cursor-pointer items-start gap-3 rounded-xl border p-3 transition-colors ${
+  return `flex cursor-pointer items-start gap-2 rounded-lg border px-2.5 py-2 transition-colors ${
     selected
       ? 'border-brand-500 bg-brand-50 shadow-sm'
       : 'border-slate-200 bg-white hover:border-brand-200 hover:bg-brand-50/40'
@@ -388,11 +388,12 @@ export default function AddMedicationModal({
   const sessionLabels = sessionOptions?.length ? sessionOptions : TIME_SLOTS;
   const saveLabel = editingMedication ? 'Save changes' : 'Save medication';
   const footer = (
-    <div className={layout === 'page' ? 'flex flex-col gap-2' : 'flex items-center justify-between gap-3'}>
+    <div className="flex items-center gap-2">
       {editingMedication && onDelete ? (
         <Button
           type="button"
           variant="danger"
+          size="sm"
           onClick={async () => {
             const ok = await confirm({
               title: 'Delete medication',
@@ -402,48 +403,35 @@ export default function AddMedicationModal({
             });
             if (ok) onDelete(editingMedication.id!);
           }}
-          className={layout === 'page' ? 'w-full' : ''}
         >
           Delete
         </Button>
-      ) : layout === 'page' ? null : (
-        <span />
-      )}
-      {layout === 'page' ? (
-        <>
-          <Button type="submit" form="add-medication-form" className="w-full py-3 text-base">
-            <Check className="h-5 w-5" aria-hidden />
-            {saveLabel}
-          </Button>
-          <button
-            type="button"
-            onClick={onClose}
-            className="w-full rounded-xl py-2.5 text-center text-base font-semibold text-slate-800 touch-manipulation hover:bg-slate-50"
-          >
-            Cancel
-          </button>
-        </>
-      ) : (
-        <div className="ml-auto flex gap-2">
-          <Button type="button" variant="secondary" onClick={onClose}>
-            Cancel
-          </Button>
-          <Button type="submit" form="add-medication-form">
-            <Check className="h-4 w-4" aria-hidden />
-            {saveLabel}
-          </Button>
-        </div>
-      )}
+      ) : null}
+      <div className={`flex min-w-0 flex-1 gap-2 ${layout === 'dialog' && !(editingMedication && onDelete) ? 'ml-auto max-w-sm' : ''}`}>
+        <Button
+          type="button"
+          variant="secondary"
+          size="sm"
+          onClick={onClose}
+          className="flex-1"
+        >
+          Cancel
+        </Button>
+        <Button type="submit" form="add-medication-form" size="sm" className="flex-[1.35]">
+          <Check className="h-4 w-4" aria-hidden />
+          {saveLabel}
+        </Button>
+      </div>
     </div>
   );
   const form = (
         <form
           id="add-medication-form"
           onSubmit={handleSubmit}
-          className={`space-y-4 px-3 py-4 sm:px-5 sm:py-5 ${layout === 'page' ? 'app-form-fields' : ''}`}
+          className={`med-form-compact space-y-2.5 px-2.5 py-3 sm:px-4 sm:py-3.5 ${layout === 'page' ? 'app-form-fields' : ''}`}
         >
           <FormSection
-            icon={<ClipboardList className="h-4 w-4" strokeWidth={2.25} />}
+            icon={<ClipboardList className="h-3.5 w-3.5" strokeWidth={2.25} />}
             title="Medication details"
           >
             <div>
@@ -470,11 +458,11 @@ export default function AddMedicationModal({
           </FormSection>
 
           <FormSection
-            icon={<MortarIcon className="h-4 w-4" />}
+            icon={<MortarIcon className="h-3.5 w-3.5" />}
             title="Dosage"
             optional
           >
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
               <div>
                 <label className="med-form-label" htmlFor="medication-strength">
                   Strength
@@ -505,7 +493,7 @@ export default function AddMedicationModal({
           </FormSection>
 
           <FormSection
-            icon={<NotebookPen className="h-4 w-4" strokeWidth={2.25} />}
+            icon={<NotebookPen className="h-3.5 w-3.5" strokeWidth={2.25} />}
             title="Additional instructions"
             optional
           >
@@ -514,14 +502,14 @@ export default function AddMedicationModal({
               value={formData.notes}
               onChange={(e) => setFormData({ ...formData, notes: e.target.value })}
               placeholder="e.g. Take with food"
-              rows={layout === 'page' ? 4 : 3}
+              rows={3}
               className="med-form-field resize-none"
               aria-label="Additional instructions"
             />
           </FormSection>
 
           <FormSection
-            icon={<Clock3 className="h-4 w-4" strokeWidth={2.25} />}
+            icon={<Clock3 className="h-3.5 w-3.5" strokeWidth={2.25} />}
             title="Schedule"
           >
             <div>
@@ -533,11 +521,11 @@ export default function AddMedicationModal({
                     name="dosingMode"
                     checked={formData.dosingMode === 'time_slots'}
                     onChange={() => setFormData({ ...formData, dosingMode: 'time_slots' })}
-                    className="mt-1 accent-brand-600"
+                    className="mt-0.5 accent-brand-600"
                   />
                   <span>
-                    <span className="font-semibold text-slate-900">Time-of-day sessions</span>
-                    <span className="mt-0.5 block text-sm text-slate-600">
+                    <span className="text-sm font-semibold text-slate-900">Time-of-day sessions</span>
+                    <span className="mt-0.5 block text-xs text-slate-600">
                       One check per selected session (tabs at the top of the tracker).
                     </span>
                   </span>
@@ -548,11 +536,11 @@ export default function AddMedicationModal({
                     name="dosingMode"
                     checked={formData.dosingMode === 'flexible_daily'}
                     onChange={() => setFormData({ ...formData, dosingMode: 'flexible_daily' })}
-                    className="mt-1 accent-brand-600"
+                    className="mt-0.5 accent-brand-600"
                   />
                   <span>
-                    <span className="font-semibold text-slate-900">Flexible — multiple times per day</span>
-                    <span className="mt-0.5 block text-sm text-slate-600">
+                    <span className="text-sm font-semibold text-slate-900">Flexible — multiple times per day</span>
+                    <span className="mt-0.5 block text-xs text-slate-600">
                       Log each dose with a timestamp; optional daily goal.
                     </span>
                   </span>
@@ -573,7 +561,7 @@ export default function AddMedicationModal({
                     return (
                       <div
                         key={slot}
-                        className={`rounded-xl border p-3 ${
+                        className={`rounded-lg border px-2.5 py-2 ${
                           checked ? 'border-brand-400 bg-brand-50/70' : 'border-slate-200 bg-white'
                         }`}
                       >
@@ -582,12 +570,12 @@ export default function AddMedicationModal({
                             type="checkbox"
                             checked={checked}
                             onChange={() => toggleTimeSlot(slot)}
-                            className="h-5 w-5 accent-brand-600"
+                            className="accent-brand-600"
                           />
-                          <span className="font-medium text-slate-900">{slot}</span>
+                          <span className="text-sm font-medium text-slate-900">{slot}</span>
                         </label>
                         {checked && (
-                          <div className="mt-2 pl-7">
+                          <div className="mt-1.5 pl-6">
                             <label
                               htmlFor={`slot-time-${slot}`}
                               className="mb-1 block text-xs font-semibold text-slate-600"
@@ -649,7 +637,7 @@ export default function AddMedicationModal({
                 <button
                   type="button"
                   onClick={() => setShowSafetyLimits((v) => !v)}
-                  className="flex w-full items-center justify-between gap-2 px-4 py-3 text-left"
+                  className="flex w-full items-center justify-between gap-2 px-3 py-2 text-left"
                   aria-expanded={showSafetyLimits}
                 >
                   <div>
@@ -666,7 +654,7 @@ export default function AddMedicationModal({
                   />
                 </button>
                 {showSafetyLimits && (
-                <div className="space-y-4 border-t border-slate-200 px-4 pb-4 pt-3">
+                <div className="space-y-2.5 border-t border-slate-200 px-3 pb-3 pt-2">
                 <div>
                   <label className="med-form-label" htmlFor="max-doses-24h">
                     Max doses in 24 hours
@@ -764,7 +752,7 @@ export default function AddMedicationModal({
                       key={day.value}
                       type="button"
                       onClick={() => toggleDayOfWeek(day.value)}
-                      className={`rounded-xl border px-3.5 py-2 text-sm font-semibold ${
+                      className={`rounded-lg border px-2.5 py-1.5 text-xs font-semibold ${
                         formData.daysOfWeek.includes(day.value)
                           ? 'border-brand-500 bg-brand-50 text-brand-800'
                           : 'border-slate-200 bg-white text-slate-800 hover:bg-brand-50/50'
@@ -829,14 +817,14 @@ export default function AddMedicationModal({
             </div>
           </FormSection>
 
-          <section className="overflow-hidden rounded-2xl border border-brand-100 bg-white shadow-sm">
+          <section className="overflow-hidden rounded-xl border border-brand-100 bg-white shadow-sm">
             <button
               type="button"
               onClick={() => setShowAdvancedSchedule((v) => !v)}
-              className="flex w-full items-center gap-2 bg-brand-50 px-3.5 py-2.5 text-left"
+              className="flex w-full items-center gap-1.5 bg-brand-50 px-3 py-1.5 text-left"
               aria-expanded={showAdvancedSchedule}
             >
-              <CalendarDays className="h-4 w-4 shrink-0 text-brand-600" strokeWidth={2.25} aria-hidden />
+              <CalendarDays className="h-3.5 w-3.5 shrink-0 text-brand-600" strokeWidth={2.25} aria-hidden />
               <div className="min-w-0 flex-1">
                 <h2 className="text-sm font-bold text-slate-900">
                   Course end, pause &amp; history
@@ -852,7 +840,7 @@ export default function AddMedicationModal({
                     : 'Optional end date, pause range, and past course logs.'}
                 </p>
               </div>
-              <span className="shrink-0 text-xs font-medium text-slate-500">Optional</span>
+              <span className="shrink-0 text-[11px] font-medium text-slate-500">Optional</span>
               <ChevronDown
                 className={`h-4 w-4 shrink-0 text-slate-500 transition-transform ${
                   showAdvancedSchedule ? 'rotate-180' : ''
@@ -861,7 +849,7 @@ export default function AddMedicationModal({
               />
             </button>
             {showAdvancedSchedule && (
-            <div className="space-y-6 border-t border-brand-100 p-3.5 sm:p-4">
+            <div className="space-y-3 border-t border-brand-100 p-3">
 
           <div>
             <label className="med-form-label" htmlFor="medication-end-date">
@@ -1116,7 +1104,7 @@ export default function AddMedicationModal({
     return (
       <div className="flex min-h-0 flex-1 flex-col">
         <div className="app-shell-scroll min-h-0 flex-1 overflow-y-auto overscroll-contain">{form}</div>
-        <div className="shrink-0 border-t border-white/60 bg-white/80 p-4 backdrop-blur-sm sm:p-5">{footer}</div>
+        <div className="shrink-0 border-t border-white/60 bg-white/80 p-2.5 backdrop-blur-sm sm:p-3">{footer}</div>
       </div>
     );
   }

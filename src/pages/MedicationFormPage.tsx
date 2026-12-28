@@ -112,7 +112,8 @@ function MedicationFormScreen() {
       }
       backTo="/"
       backLabel="Back to today"
-      icon={<Pill className="h-6 w-6 sm:h-7 sm:w-7" strokeWidth={2} />}
+      icon={<Pill className="h-5 w-5" strokeWidth={2} />}
+      compact
     >
       {loading ? (
         <div className="p-8 text-center text-sm font-medium text-slate-500">Loading…</div>

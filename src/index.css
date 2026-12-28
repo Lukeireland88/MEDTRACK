@@ -136,19 +136,37 @@
   }
 
   .med-form-field {
-    @apply w-full rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-slate-900 shadow-sm placeholder:text-slate-400 focus:border-brand-400 focus:outline-none focus:ring-2 focus:ring-brand-500/25;
+    @apply w-full rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-sm text-slate-900 shadow-sm placeholder:text-slate-400 focus:border-brand-400 focus:outline-none focus:ring-2 focus:ring-brand-500/25;
   }
 
   .med-form-field-sm {
-    @apply w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 shadow-sm placeholder:text-slate-400 focus:border-brand-400 focus:outline-none focus:ring-2 focus:ring-brand-500/25;
+    @apply w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-sm text-slate-900 shadow-sm placeholder:text-slate-400 focus:border-brand-400 focus:outline-none focus:ring-2 focus:ring-brand-500/25;
   }
 
   .med-form-label {
-    @apply mb-1.5 block text-sm font-semibold text-slate-800;
+    @apply mb-1 block text-xs font-semibold text-slate-800;
   }
 
   .med-form-hint {
-    @apply mt-1.5 text-sm text-slate-500;
+    @apply mt-1 text-xs text-slate-500;
+  }
+
+  .med-form-compact input:not([type='checkbox']):not([type='radio']),
+  .med-form-compact select,
+  .med-form-compact textarea {
+    min-height: 2.35rem;
+    font-size: 0.875rem;
+    line-height: 1.35;
+  }
+
+  .med-form-compact textarea {
+    min-height: 4.5rem;
+  }
+
+  .med-form-compact input[type='checkbox'],
+  .med-form-compact input[type='radio'] {
+    width: 1.05rem;
+    height: 1.05rem;
   }
 
   @media (min-width: 640px) {

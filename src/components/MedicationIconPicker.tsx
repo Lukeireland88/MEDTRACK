@@ -11,7 +11,7 @@ import Modal from './ui/Modal';
 const QUICK_ICON_KEYS: MedicationIconKey[] = ['pill', 'capsule', 'droplet'];
 
 const tileClass = (selected: boolean) =>
-  `flex min-h-[4.75rem] flex-col items-center justify-center gap-1 rounded-2xl border px-1.5 py-2 text-center touch-manipulation transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600 ${
+  `flex min-h-[3.35rem] flex-col items-center justify-center gap-0.5 rounded-xl border px-1 py-1.5 text-center touch-manipulation transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600 ${
     selected
       ? 'border-brand-500 bg-brand-50 text-brand-800 shadow-sm ring-1 ring-brand-400/40'
       : 'border-slate-200 bg-white text-slate-700 hover:border-brand-200 hover:bg-brand-50/40'
@@ -39,7 +39,7 @@ export default function MedicationIconPicker({
 
   return (
     <>
-      <div className="grid max-w-md grid-cols-4 gap-2" role="group" aria-label="Medication icon">
+      <div className="grid max-w-sm grid-cols-4 gap-1.5" role="group" aria-label="Medication icon">
         {QUICK_ICON_KEYS.map((key) => {
           const option = MEDICATION_ICON_OPTIONS.find((item) => item.key === key);
           if (!option) return null;
@@ -55,8 +55,8 @@ export default function MedicationIconPicker({
               aria-pressed={isSelected}
               aria-label={label}
             >
-              <Icon className={`h-6 w-6 ${isSelected ? 'text-brand-700' : 'text-slate-700'}`} aria-hidden />
-              <span className="text-[11px] font-semibold leading-tight">{label}</span>
+              <Icon className={`h-4 w-4 ${isSelected ? 'text-brand-700' : 'text-slate-700'}`} aria-hidden />
+              <span className="text-[10px] font-semibold leading-tight">{label}</span>
             </button>
           );
         })}
@@ -75,13 +75,13 @@ export default function MedicationIconPicker({
         >
           {otherSelected ? (
             <SelectedIcon
-              className="h-6 w-6 text-brand-700"
+              className="h-4 w-4 text-brand-700"
               aria-hidden
             />
           ) : (
-            <MoreHorizontal className="h-6 w-6 text-slate-700" aria-hidden />
+            <MoreHorizontal className="h-4 w-4 text-slate-700" aria-hidden />
           )}
-          <span className="line-clamp-2 text-[11px] font-semibold leading-tight">
+          <span className="line-clamp-2 text-[10px] font-semibold leading-tight">
             {otherSelected ? selected?.label ?? 'Other' : 'Other'}
           </span>
         </button>
