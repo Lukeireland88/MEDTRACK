@@ -1266,7 +1266,7 @@ export default function HistoryReportPage() {
           )}
         </div>
 
-        <section className="mb-2 flex min-h-[16rem] flex-1 flex-col overflow-hidden rounded-2xl surface-glass sm:mb-3">
+        <section className="mb-1 flex min-h-[16rem] flex-1 flex-col overflow-hidden rounded-2xl surface-glass lg:mb-2">
           {resultsLoading ? (
             <div className="p-8 text-center text-slate-500 text-sm animate-pulse">Loading…</div>
           ) : error ? (

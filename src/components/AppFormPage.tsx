@@ -63,11 +63,11 @@ export default function AppFormPage({
           </div>
         </header>
         {framed ? (
-          <div className="mb-3 flex min-h-0 flex-1 flex-col overflow-hidden rounded-2xl surface-glass sm:mb-6">
+          <div className="mb-1 flex min-h-0 flex-1 flex-col overflow-hidden rounded-2xl surface-glass lg:mb-2">
             {children}
           </div>
         ) : (
-          <div className="mb-3 flex min-h-0 flex-1 flex-col sm:mb-6">{children}</div>
+          <div className="mb-1 flex min-h-0 flex-1 flex-col lg:mb-2">{children}</div>
         )}
       </div>
     </div>
