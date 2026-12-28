@@ -1,12 +1,21 @@
 import { useState } from 'react';
 import { createPortal } from 'react-dom';
-import { ChevronDown } from 'lucide-react';
+import { MoreHorizontal } from 'lucide-react';
 import {
   MEDICATION_ICON_OPTIONS,
   medicationIconComponent,
   type MedicationIconKey,
 } from '../utils/medicationIcons';
 import Modal from './ui/Modal';
+
+const QUICK_ICON_KEYS: MedicationIconKey[] = ['pill', 'capsule', 'droplet'];
+
+const tileClass = (selected: boolean) =>
+  `flex min-h-[4.75rem] flex-col items-center justify-center gap-1 rounded-2xl border px-1.5 py-2 text-center touch-manipulation transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600 ${
+    selected
+      ? 'border-brand-500 bg-brand-50 text-brand-800 shadow-sm ring-1 ring-brand-400/40'
+      : 'border-slate-200 bg-white text-slate-700 hover:border-brand-200 hover:bg-brand-50/40'
+  }`;
 
 export default function MedicationIconPicker({
   value,
@@ -23,23 +32,60 @@ export default function MedicationIconPicker({
     setOpen(next);
     onOpenChange?.(next);
   };
+
   const selected = MEDICATION_ICON_OPTIONS.find((option) => option.key === value);
   const SelectedIcon = medicationIconComponent(value);
+  const otherSelected = !QUICK_ICON_KEYS.includes(value);
 
   return (
     <>
-      <button
-        type="button"
-        onClick={() => setPickerOpen(true)}
-        className="inline-flex min-h-10 w-full items-center gap-2 rounded-lg border border-gray-300 bg-white px-3 py-2 text-left text-sm text-slate-800 hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-brand-500"
-        aria-haspopup="dialog"
-        aria-expanded={open}
-        aria-label={`Medication icon: ${selected?.label ?? 'Pill'}. Change icon`}
-      >
-        <SelectedIcon className="h-5 w-5 shrink-0 text-slate-600" aria-hidden />
-        <span className="min-w-0 flex-1 truncate font-medium">{selected?.label ?? 'Pill'}</span>
-        <ChevronDown className="h-4 w-4 shrink-0 text-slate-500" aria-hidden />
-      </button>
+      <div className="grid max-w-md grid-cols-4 gap-2" role="group" aria-label="Medication icon">
+        {QUICK_ICON_KEYS.map((key) => {
+          const option = MEDICATION_ICON_OPTIONS.find((item) => item.key === key);
+          if (!option) return null;
+          const Icon = option.Icon;
+          const isSelected = value === key;
+          const label = key === 'droplet' ? 'Liquid' : option.label;
+          return (
+            <button
+              key={key}
+              type="button"
+              onClick={() => onChange(key)}
+              className={tileClass(isSelected)}
+              aria-pressed={isSelected}
+              aria-label={label}
+            >
+              <Icon className={`h-6 w-6 ${isSelected ? 'text-brand-700' : 'text-slate-700'}`} aria-hidden />
+              <span className="text-[11px] font-semibold leading-tight">{label}</span>
+            </button>
+          );
+        })}
+        <button
+          type="button"
+          onClick={() => setPickerOpen(true)}
+          className={tileClass(otherSelected)}
+          aria-haspopup="dialog"
+          aria-expanded={open}
+          aria-pressed={otherSelected}
+          aria-label={
+            otherSelected
+              ? `Medication icon: ${selected?.label ?? 'Other'}. Change icon`
+              : 'Other icons'
+          }
+        >
+          {otherSelected ? (
+            <SelectedIcon
+              className="h-6 w-6 text-brand-700"
+              aria-hidden
+            />
+          ) : (
+            <MoreHorizontal className="h-6 w-6 text-slate-700" aria-hidden />
+          )}
+          <span className="line-clamp-2 text-[11px] font-semibold leading-tight">
+            {otherSelected ? selected?.label ?? 'Other' : 'Other'}
+          </span>
+        </button>
+      </div>
 
       {typeof document !== 'undefined' &&
         createPortal(
@@ -62,10 +108,10 @@ export default function MedicationIconPicker({
                       onChange(key);
                       setPickerOpen(false);
                     }}
-                    className={`flex flex-col items-center gap-1 rounded-lg border px-2 py-2.5 text-center transition-colors ${
+                    className={`flex flex-col items-center gap-1 rounded-2xl border px-2 py-2.5 text-center transition-colors ${
                       isSelected
-                        ? 'border-brand-600 bg-brand-50 text-brand-900 ring-2 ring-brand-500/40'
-                        : 'border-gray-200 bg-white text-gray-700 hover:bg-gray-50'
+                        ? 'border-brand-500 bg-brand-50 text-brand-900 ring-2 ring-brand-500/40'
+                        : 'border-slate-200 bg-white text-slate-700 hover:bg-brand-50/50'
                     }`}
                     title={label}
                     aria-pressed={isSelected}

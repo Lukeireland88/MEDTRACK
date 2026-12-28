@@ -132,7 +132,23 @@
   }
 
   .app-form-fields textarea {
-    min-height: 8rem;
+    min-height: 7.5rem;
+  }
+
+  .med-form-field {
+    @apply w-full rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-slate-900 shadow-sm placeholder:text-slate-400 focus:border-brand-400 focus:outline-none focus:ring-2 focus:ring-brand-500/25;
+  }
+
+  .med-form-field-sm {
+    @apply w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 shadow-sm placeholder:text-slate-400 focus:border-brand-400 focus:outline-none focus:ring-2 focus:ring-brand-500/25;
+  }
+
+  .med-form-label {
+    @apply mb-1.5 block text-sm font-semibold text-slate-800;
+  }
+
+  .med-form-hint {
+    @apply mt-1.5 text-sm text-slate-500;
   }
 
   @media (min-width: 640px) {

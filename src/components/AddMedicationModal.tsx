@@ -1,5 +1,14 @@
-import { useState, useEffect } from 'react';
-import { Trash2, Plus } from 'lucide-react';
+import { useState, useEffect, type ReactNode } from 'react';
+import {
+  CalendarDays,
+  Check,
+  ChevronDown,
+  ClipboardList,
+  Clock3,
+  NotebookPen,
+  Plus,
+  Trash2,
+} from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import {
   DEFAULT_MEDICATION_ICON,
@@ -76,6 +85,59 @@ const DAYS_OF_WEEK = [
   { value: 7, label: 'Sun' },
 ];
 
+function MortarIcon({ className }: { className?: string }) {
+  return (
+    <svg
+      xmlns="http://www.w3.org/2000/svg"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      className={className}
+      aria-hidden
+    >
+      <path d="M5 11h14" />
+      <path d="M6.5 11c.4 4.2 2.6 7 5.5 7s5.1-2.8 5.5-7" />
+      <path d="M9 18.5 8 21h8l-1-2.5" />
+      <path d="m14.5 4.5 3 5" />
+      <path d="M16.2 4.2c.8-.8 2.1-.7 2.8.2" />
+    </svg>
+  );
+}
+
+function FormSection({
+  icon,
+  title,
+  optional,
+  children,
+}: {
+  icon: ReactNode;
+  title: string;
+  optional?: boolean;
+  children: ReactNode;
+}) {
+  return (
+    <section className="overflow-hidden rounded-2xl border border-brand-100 bg-white shadow-sm">
+      <div className="flex items-center gap-2 bg-brand-50 px-3.5 py-2.5">
+        <span className="text-brand-600">{icon}</span>
+        <h2 className="min-w-0 flex-1 text-sm font-bold text-slate-900">{title}</h2>
+        {optional ? <span className="text-xs font-medium text-slate-500">Optional</span> : null}
+      </div>
+      <div className="space-y-4 p-3.5 sm:p-4">{children}</div>
+    </section>
+  );
+}
+
+function choiceCardClass(selected: boolean) {
+  return `flex cursor-pointer items-start gap-3 rounded-xl border p-3 transition-colors ${
+    selected
+      ? 'border-brand-500 bg-brand-50 shadow-sm'
+      : 'border-slate-200 bg-white hover:border-brand-200 hover:bg-brand-50/40'
+  }`;
+}
+
 export default function AddMedicationModal({
   isOpen,
   onClose,
@@ -119,7 +181,8 @@ export default function AddMedicationModal({
 
   useEffect(() => {
     if (editingMedication) {
-      const { coursePeriodLog: _omit, ...rest } = editingMedication;
+      const { coursePeriodLog, ...rest } = editingMedication;
+      void coursePeriodLog;
       setFormData({
         ...rest,
         icon: normalizeMedicationIcon(rest.icon),
@@ -323,8 +386,9 @@ export default function AddMedicationModal({
   if (!isOpen) return null;
 
   const sessionLabels = sessionOptions?.length ? sessionOptions : TIME_SLOTS;
+  const saveLabel = editingMedication ? 'Save changes' : 'Save medication';
   const footer = (
-    <div className="flex justify-between items-center gap-3">
+    <div className={layout === 'page' ? 'flex flex-col gap-2' : 'flex items-center justify-between gap-3'}>
       {editingMedication && onDelete ? (
         <Button
           type="button"
@@ -338,36 +402,52 @@ export default function AddMedicationModal({
             });
             if (ok) onDelete(editingMedication.id!);
           }}
+          className={layout === 'page' ? 'w-full' : ''}
         >
           Delete
         </Button>
-      ) : (
+      ) : layout === 'page' ? null : (
         <span />
       )}
-      <div className={`flex gap-2 ${layout === 'page' ? 'min-w-0 flex-1' : 'ml-auto'}`}>
-        <Button
-          type="button"
-          variant="secondary"
-          onClick={onClose}
-          className={layout === 'page' ? 'flex-1' : ''}
-        >
-          Cancel
-        </Button>
-        <Button type="submit" form="add-medication-form" className={layout === 'page' ? 'flex-1' : ''}>
-          Save
-        </Button>
-      </div>
+      {layout === 'page' ? (
+        <>
+          <Button type="submit" form="add-medication-form" className="w-full py-3 text-base">
+            <Check className="h-5 w-5" aria-hidden />
+            {saveLabel}
+          </Button>
+          <button
+            type="button"
+            onClick={onClose}
+            className="w-full rounded-xl py-2.5 text-center text-base font-semibold text-slate-800 touch-manipulation hover:bg-slate-50"
+          >
+            Cancel
+          </button>
+        </>
+      ) : (
+        <div className="ml-auto flex gap-2">
+          <Button type="button" variant="secondary" onClick={onClose}>
+            Cancel
+          </Button>
+          <Button type="submit" form="add-medication-form">
+            <Check className="h-4 w-4" aria-hidden />
+            {saveLabel}
+          </Button>
+        </div>
+      )}
     </div>
   );
   const form = (
         <form
           id="add-medication-form"
           onSubmit={handleSubmit}
-          className={`px-4 sm:px-6 py-5 space-y-6 ${layout === 'page' ? 'app-form-fields' : ''}`}
+          className={`space-y-4 px-3 py-4 sm:px-5 sm:py-5 ${layout === 'page' ? 'app-form-fields' : ''}`}
         >
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-[minmax(0,1fr)_11.5rem]">
+          <FormSection
+            icon={<ClipboardList className="h-4 w-4" strokeWidth={2.25} />}
+            title="Medication details"
+          >
             <div>
-              <label className="block text-sm font-semibold mb-2" htmlFor="medication-name">
+              <label className="med-form-label" htmlFor="medication-name">
                 Medication name
               </label>
               <input
@@ -376,364 +456,392 @@ export default function AddMedicationModal({
                 value={formData.name}
                 onChange={(e) => setFormData({ ...formData, name: e.target.value })}
                 placeholder="e.g. Bumetanide"
-                className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-500"
+                className="med-form-field"
               />
             </div>
             <div>
-              <label className="block text-sm font-semibold mb-2">Icon</label>
+              <p className="med-form-label">Icon</p>
               <MedicationIconPicker
                 value={formData.icon}
                 onChange={(icon) => setFormData({ ...formData, icon })}
                 onOpenChange={setIconPickerOpen}
               />
             </div>
-          </div>
+          </FormSection>
 
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            <div>
-              <label className="block text-sm font-semibold mb-2" htmlFor="medication-strength">
-                Strength (optional)
-              </label>
-              <input
-                id="medication-strength"
-                type="text"
-                value={formData.strength}
-                onChange={(e) => setFormData({ ...formData, strength: e.target.value })}
-                placeholder="e.g. 10 mg"
-                className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-500"
-              />
+          <FormSection
+            icon={<MortarIcon className="h-4 w-4" />}
+            title="Dosage"
+            optional
+          >
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <div>
+                <label className="med-form-label" htmlFor="medication-strength">
+                  Strength
+                </label>
+                <input
+                  id="medication-strength"
+                  type="text"
+                  value={formData.strength}
+                  onChange={(e) => setFormData({ ...formData, strength: e.target.value })}
+                  placeholder="e.g. 10 mg"
+                  className="med-form-field"
+                />
+              </div>
+              <div>
+                <label className="med-form-label" htmlFor="medication-prescribed-dose">
+                  Prescribed dose
+                </label>
+                <input
+                  id="medication-prescribed-dose"
+                  type="text"
+                  value={formData.prescribedDose}
+                  onChange={(e) => setFormData({ ...formData, prescribedDose: e.target.value })}
+                  placeholder="e.g. 1 tablet"
+                  className="med-form-field"
+                />
+              </div>
             </div>
-            <div>
-              <label className="block text-sm font-semibold mb-2" htmlFor="medication-prescribed-dose">
-                Prescribed dose (optional)
-              </label>
-              <input
-                id="medication-prescribed-dose"
-                type="text"
-                value={formData.prescribedDose}
-                onChange={(e) => setFormData({ ...formData, prescribedDose: e.target.value })}
-                placeholder="e.g. 1 tablet"
-                className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-500"
-              />
-            </div>
-          </div>
+          </FormSection>
 
-          <div>
-            <label className="block text-sm font-semibold mb-2" htmlFor="medication-instructions">
-              Additional instructions (optional)
-            </label>
+          <FormSection
+            icon={<NotebookPen className="h-4 w-4" strokeWidth={2.25} />}
+            title="Additional instructions"
+            optional
+          >
             <textarea
               id="medication-instructions"
               value={formData.notes}
               onChange={(e) => setFormData({ ...formData, notes: e.target.value })}
               placeholder="e.g. Take with food"
               rows={layout === 'page' ? 4 : 3}
-              className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-500 resize-none"
+              className="med-form-field resize-none"
+              aria-label="Additional instructions"
             />
-          </div>
+          </FormSection>
 
-          <div>
-            <label className="block text-sm font-semibold mb-2">How to schedule</label>
-            <div className="space-y-2">
-              <label className="flex items-start gap-2 cursor-pointer p-2 rounded-lg border border-gray-200 hover:bg-gray-50">
-                <input
-                  type="radio"
-                  name="dosingMode"
-                  checked={formData.dosingMode === 'time_slots'}
-                  onChange={() => setFormData({ ...formData, dosingMode: 'time_slots' })}
-                  className="mt-1 accent-brand-600"
-                />
-                <span>
-                  <span className="font-medium">Time-of-day sessions</span>
-                  <span className="block text-sm text-gray-600">
-                    One check per selected session (tabs at the top of the tracker).
-                  </span>
-                </span>
-              </label>
-              <label className="flex items-start gap-2 cursor-pointer p-2 rounded-lg border border-gray-200 hover:bg-gray-50">
-                <input
-                  type="radio"
-                  name="dosingMode"
-                  checked={formData.dosingMode === 'flexible_daily'}
-                  onChange={() => setFormData({ ...formData, dosingMode: 'flexible_daily' })}
-                  className="mt-1 accent-brand-600"
-                />
-                <span>
-                  <span className="font-medium">Flexible — multiple times per day</span>
-                  <span className="block text-sm text-gray-600">
-                    Log each dose with a timestamp; optional daily goal.
-                  </span>
-                </span>
-              </label>
-            </div>
-          </div>
-
-          {formData.dosingMode === 'time_slots' && (
+          <FormSection
+            icon={<Clock3 className="h-4 w-4" strokeWidth={2.25} />}
+            title="Schedule"
+          >
             <div>
-              <label className="block text-sm font-semibold mb-2">Sessions</label>
-              <p className="mb-2 text-xs text-gray-600">
-                Optional times are the prescribed times for each selected session. They do not change
-                which tracker tab opens first.
-              </p>
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                {sessionLabels.map((slot) => {
-                  const checked = formData.timeSlots.includes(slot);
-                  return (
-                    <div key={slot} className="rounded-lg p-2 hover:bg-gray-50">
-                      <label className="flex items-center gap-2 cursor-pointer">
-                        <input
-                          type="checkbox"
-                          checked={checked}
-                          onChange={() => toggleTimeSlot(slot)}
-                          className="w-5 h-5 accent-brand-600"
-                        />
-                        <span>{slot}</span>
-                      </label>
-                      {checked && (
-                        <div className="mt-2 pl-7">
-                          <label
-                            htmlFor={`slot-time-${slot}`}
-                            className="mb-1 block text-xs font-semibold text-gray-600"
-                          >
-                            Time (optional)
-                          </label>
-                          <input
-                            id={`slot-time-${slot}`}
-                            type="time"
-                            value={formData.slotTimes[slot] ?? ''}
-                            onChange={(e) =>
-                              setFormData((prev) => ({
-                                ...prev,
-                                slotTimes: {
-                                  ...prev.slotTimes,
-                                  [slot]: e.target.value,
-                                },
-                              }))
-                            }
-                            className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-brand-500"
-                          />
-                        </div>
-                      )}
-                    </div>
-                  );
-                })}
+              <p className="med-form-label">How to schedule</p>
+              <div className="space-y-2">
+                <label className={choiceCardClass(formData.dosingMode === 'time_slots')}>
+                  <input
+                    type="radio"
+                    name="dosingMode"
+                    checked={formData.dosingMode === 'time_slots'}
+                    onChange={() => setFormData({ ...formData, dosingMode: 'time_slots' })}
+                    className="mt-1 accent-brand-600"
+                  />
+                  <span>
+                    <span className="font-semibold text-slate-900">Time-of-day sessions</span>
+                    <span className="mt-0.5 block text-sm text-slate-600">
+                      One check per selected session (tabs at the top of the tracker).
+                    </span>
+                  </span>
+                </label>
+                <label className={choiceCardClass(formData.dosingMode === 'flexible_daily')}>
+                  <input
+                    type="radio"
+                    name="dosingMode"
+                    checked={formData.dosingMode === 'flexible_daily'}
+                    onChange={() => setFormData({ ...formData, dosingMode: 'flexible_daily' })}
+                    className="mt-1 accent-brand-600"
+                  />
+                  <span>
+                    <span className="font-semibold text-slate-900">Flexible — multiple times per day</span>
+                    <span className="mt-0.5 block text-sm text-slate-600">
+                      Log each dose with a timestamp; optional daily goal.
+                    </span>
+                  </span>
+                </label>
               </div>
             </div>
-          )}
 
-          {formData.dosingMode === 'flexible_daily' && (
-            <div>
-              <label className="block text-sm font-semibold mb-2">
-                Target doses per day (optional)
-              </label>
-              <input
-                type="number"
-                min={1}
-                placeholder="e.g. 4 — leave empty to only track count"
-                value={formData.targetDosesPerDay === '' ? '' : formData.targetDosesPerDay}
-                onChange={(e) => {
-                  const v = e.target.value;
-                  setFormData({
-                    ...formData,
-                    targetDosesPerDay: v === '' ? '' : parseInt(v, 10) || '',
-                  });
-                }}
-                className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-500"
-              />
-              <p className="text-sm text-gray-600 mt-1">
-                You can log more or fewer doses; this is just a daily goal for progress.
-              </p>
-            </div>
-          )}
-
-          {formData.dosingMode === 'flexible_daily' && (
-            <div className="rounded-xl border border-slate-200 bg-slate-50/80 overflow-hidden">
-              <button
-                type="button"
-                onClick={() => setShowSafetyLimits((v) => !v)}
-                className="w-full flex items-center justify-between gap-2 px-4 py-3 text-left"
-                aria-expanded={showSafetyLimits}
-              >
-                <div>
-                  <h3 className="text-sm font-semibold text-slate-900">Safety limits (optional)</h3>
-                  <p className="text-xs text-slate-600 mt-0.5">
-                    Warn when a dose would exceed a max count or minimum gap.
-                  </p>
-                </div>
-                <span className="text-slate-500 shrink-0" aria-hidden>
-                  {showSafetyLimits ? '▾' : '▸'}
-                </span>
-              </button>
-              {showSafetyLimits && (
-              <div className="px-4 pb-4 space-y-4 border-t border-slate-200 pt-3">
+            {formData.dosingMode === 'time_slots' && (
               <div>
-                <label className="block text-sm font-semibold mb-2" htmlFor="max-doses-24h">
-                  Max doses in 24 hours
+                <p className="med-form-label">Sessions</p>
+                <p className="mb-2 text-xs text-slate-500">
+                  Optional times are the prescribed times for each selected session. They do not change
+                  which tracker tab opens first.
+                </p>
+                <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                  {sessionLabels.map((slot) => {
+                    const checked = formData.timeSlots.includes(slot);
+                    return (
+                      <div
+                        key={slot}
+                        className={`rounded-xl border p-3 ${
+                          checked ? 'border-brand-400 bg-brand-50/70' : 'border-slate-200 bg-white'
+                        }`}
+                      >
+                        <label className="flex cursor-pointer items-center gap-2">
+                          <input
+                            type="checkbox"
+                            checked={checked}
+                            onChange={() => toggleTimeSlot(slot)}
+                            className="h-5 w-5 accent-brand-600"
+                          />
+                          <span className="font-medium text-slate-900">{slot}</span>
+                        </label>
+                        {checked && (
+                          <div className="mt-2 pl-7">
+                            <label
+                              htmlFor={`slot-time-${slot}`}
+                              className="mb-1 block text-xs font-semibold text-slate-600"
+                            >
+                              Time (optional)
+                            </label>
+                            <input
+                              id={`slot-time-${slot}`}
+                              type="time"
+                              value={formData.slotTimes[slot] ?? ''}
+                              onChange={(e) =>
+                                setFormData((prev) => ({
+                                  ...prev,
+                                  slotTimes: {
+                                    ...prev.slotTimes,
+                                    [slot]: e.target.value,
+                                  },
+                                }))
+                              }
+                              className="med-form-field-sm"
+                            />
+                          </div>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+
+            {formData.dosingMode === 'flexible_daily' && (
+              <div>
+                <label className="med-form-label" htmlFor="target-doses-per-day">
+                  Target doses per day (optional)
                 </label>
                 <input
-                  id="max-doses-24h"
+                  id="target-doses-per-day"
                   type="number"
                   min={1}
-                  placeholder="e.g. 6 — leave empty for no maximum"
-                  value={formData.maxDoses24h === '' ? '' : formData.maxDoses24h}
+                  placeholder="e.g. 4 — leave empty to only track count"
+                  value={formData.targetDosesPerDay === '' ? '' : formData.targetDosesPerDay}
                   onChange={(e) => {
                     const v = e.target.value;
                     setFormData({
                       ...formData,
-                      maxDoses24h: v === '' ? '' : parseInt(v, 10) || '',
+                      targetDosesPerDay: v === '' ? '' : parseInt(v, 10) || '',
                     });
                   }}
-                  className="w-full px-4 py-2 border border-gray-300 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-brand-500"
+                  className="med-form-field"
                 />
-              </div>
-              <div>
-                <label className="block text-sm font-semibold mb-2" htmlFor="min-interval-hours">
-                  Minimum hours between doses
-                </label>
-                <input
-                  id="min-interval-hours"
-                  type="number"
-                  min={0.25}
-                  step={0.25}
-                  placeholder="e.g. 4 — leave empty for no minimum gap"
-                  value={
-                    formData.minIntervalMinutes === ''
-                      ? ''
-                      : Number((Number(formData.minIntervalMinutes) / 60).toFixed(2))
-                  }
-                  onChange={(e) => {
-                    const v = e.target.value;
-                    if (v === '') {
-                      setFormData({ ...formData, minIntervalMinutes: '' });
-                      return;
-                    }
-                    const hours = parseFloat(v);
-                    if (Number.isNaN(hours) || hours <= 0) {
-                      setFormData({ ...formData, minIntervalMinutes: '' });
-                      return;
-                    }
-                    setFormData({
-                      ...formData,
-                      minIntervalMinutes: Math.max(1, Math.round(hours * 60)),
-                    });
-                  }}
-                  className="w-full px-4 py-2 border border-gray-300 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-brand-500"
-                />
-                <p className="text-xs text-gray-500 mt-1">
-                  Stored in minutes
-                  {formData.minIntervalMinutes !== ''
-                    ? ` (${formData.minIntervalMinutes} min)`
-                    : ''}
-                  . Use decimals for partial hours (e.g. 0.5 = 30 minutes).
+                <p className="med-form-hint">
+                  You can log more or fewer doses; this is just a daily goal for progress.
                 </p>
               </div>
-              </div>
-              )}
-            </div>
-          )}
+            )}
 
-          <div>
-            <label className="block text-sm font-semibold mb-2">Pattern</label>
-            <select
-              value={formData.pattern}
-              onChange={(e) =>
-                setFormData({
-                  ...formData,
-                  pattern: e.target.value as MedicationFormData['pattern'],
-                })
-              }
-              className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-500"
-            >
-              <option value="daily">Daily</option>
-              <option value="days_of_week">Specific days of week</option>
-              <option value="every_n_days_from_start">Every N days</option>
-            </select>
-            <p className="text-sm text-gray-600 mt-1">Choose how often this appears.</p>
-          </div>
-
-          {formData.pattern === 'days_of_week' && (
-            <div>
-              <label className="block text-sm font-semibold mb-2">Select days</label>
-              <div className="flex flex-wrap gap-2">
-                {DAYS_OF_WEEK.map((day) => (
-                  <button
-                    key={day.value}
-                    type="button"
-                    onClick={() => toggleDayOfWeek(day.value)}
-                    className={`px-4 py-2 border rounded-lg font-semibold ${
-                      formData.daysOfWeek.includes(day.value)
-                        ? 'border-brand-600 bg-brand-50 text-brand-700'
-                        : 'border-gray-300 bg-white text-gray-900 hover:bg-gray-50'
+            {formData.dosingMode === 'flexible_daily' && (
+              <div className="overflow-hidden rounded-xl border border-slate-200 bg-slate-50/80">
+                <button
+                  type="button"
+                  onClick={() => setShowSafetyLimits((v) => !v)}
+                  className="flex w-full items-center justify-between gap-2 px-4 py-3 text-left"
+                  aria-expanded={showSafetyLimits}
+                >
+                  <div>
+                    <h3 className="text-sm font-semibold text-slate-900">Safety limits (optional)</h3>
+                    <p className="mt-0.5 text-xs text-slate-600">
+                      Warn when a dose would exceed a max count or minimum gap.
+                    </p>
+                  </div>
+                  <ChevronDown
+                    className={`h-4 w-4 shrink-0 text-slate-500 transition-transform ${
+                      showSafetyLimits ? 'rotate-180' : ''
                     }`}
-                  >
-                    {day.label}
-                  </button>
-                ))}
+                    aria-hidden
+                  />
+                </button>
+                {showSafetyLimits && (
+                <div className="space-y-4 border-t border-slate-200 px-4 pb-4 pt-3">
+                <div>
+                  <label className="med-form-label" htmlFor="max-doses-24h">
+                    Max doses in 24 hours
+                  </label>
+                  <input
+                    id="max-doses-24h"
+                    type="number"
+                    min={1}
+                    placeholder="e.g. 6 — leave empty for no maximum"
+                    value={formData.maxDoses24h === '' ? '' : formData.maxDoses24h}
+                    onChange={(e) => {
+                      const v = e.target.value;
+                      setFormData({
+                        ...formData,
+                        maxDoses24h: v === '' ? '' : parseInt(v, 10) || '',
+                      });
+                    }}
+                    className="med-form-field"
+                  />
+                </div>
+                <div>
+                  <label className="med-form-label" htmlFor="min-interval-hours">
+                    Minimum hours between doses
+                  </label>
+                  <input
+                    id="min-interval-hours"
+                    type="number"
+                    min={0.25}
+                    step={0.25}
+                    placeholder="e.g. 4 — leave empty for no minimum gap"
+                    value={
+                      formData.minIntervalMinutes === ''
+                        ? ''
+                        : Number((Number(formData.minIntervalMinutes) / 60).toFixed(2))
+                    }
+                    onChange={(e) => {
+                      const v = e.target.value;
+                      if (v === '') {
+                        setFormData({ ...formData, minIntervalMinutes: '' });
+                        return;
+                      }
+                      const hours = parseFloat(v);
+                      if (Number.isNaN(hours) || hours <= 0) {
+                        setFormData({ ...formData, minIntervalMinutes: '' });
+                        return;
+                      }
+                      setFormData({
+                        ...formData,
+                        minIntervalMinutes: Math.max(1, Math.round(hours * 60)),
+                      });
+                    }}
+                    className="med-form-field"
+                  />
+                  <p className="mt-1 text-xs text-slate-500">
+                    Stored in minutes
+                    {formData.minIntervalMinutes !== ''
+                      ? ` (${formData.minIntervalMinutes} min)`
+                      : ''}
+                    . Use decimals for partial hours (e.g. 0.5 = 30 minutes).
+                  </p>
+                </div>
+                </div>
+                )}
               </div>
-            </div>
-          )}
+            )}
 
-          {formData.pattern === 'every_n_days_from_start' && (
             <div>
-              <label className="block text-sm font-semibold mb-2">
-                Repeat every (days)
+              <label className="med-form-label" htmlFor="medication-pattern">
+                Pattern
               </label>
-              <input
-                type="number"
-                min="1"
-                value={formData.intervalDays}
+              <select
+                id="medication-pattern"
+                value={formData.pattern}
                 onChange={(e) =>
                   setFormData({
                     ...formData,
-                    intervalDays: parseInt(e.target.value) || 1,
+                    pattern: e.target.value as MedicationFormData['pattern'],
                   })
                 }
-                className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-500"
-              />
+                className="med-form-field"
+              >
+                <option value="daily">Daily</option>
+                <option value="days_of_week">Specific days of week</option>
+                <option value="every_n_days_from_start">Every N days</option>
+              </select>
+              <p className="med-form-hint">Choose how often this appears.</p>
             </div>
-          )}
 
-          <div>
-            <label className="block text-sm font-semibold mb-2">
-              Start date (optional)
-            </label>
-            <input
-              type="date"
-              value={formData.startDate}
-              onChange={(e) => {
-                const nextStart = e.target.value;
-                setFormData((prev) => {
-                  const shouldClearEnd = prev.endDate && nextStart && prev.endDate < nextStart;
-                  return {
+            {formData.pattern === 'days_of_week' && (
+              <div>
+                <p className="med-form-label">Select days</p>
+                <div className="flex flex-wrap gap-2">
+                  {DAYS_OF_WEEK.map((day) => (
+                    <button
+                      key={day.value}
+                      type="button"
+                      onClick={() => toggleDayOfWeek(day.value)}
+                      className={`rounded-xl border px-3.5 py-2 text-sm font-semibold ${
+                        formData.daysOfWeek.includes(day.value)
+                          ? 'border-brand-500 bg-brand-50 text-brand-800'
+                          : 'border-slate-200 bg-white text-slate-800 hover:bg-brand-50/50'
+                      }`}
+                    >
+                      {day.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {formData.pattern === 'every_n_days_from_start' && (
+              <div>
+                <label className="med-form-label" htmlFor="medication-interval-days">
+                  Repeat every (days)
+                </label>
+                <input
+                  id="medication-interval-days"
+                  type="number"
+                  min="1"
+                  value={formData.intervalDays}
+                  onChange={(e) =>
+                    setFormData({
+                      ...formData,
+                      intervalDays: parseInt(e.target.value) || 1,
+                    })
+                  }
+                  className="med-form-field"
+                />
+              </div>
+            )}
+
+            <div>
+              <label className="med-form-label" htmlFor="medication-start-date">
+                Start date (optional)
+              </label>
+              <input
+                id="medication-start-date"
+                type="date"
+                value={formData.startDate}
+                onChange={(e) => {
+                  const nextStart = e.target.value;
+                  setFormData((prev) => {
+                    const shouldClearEnd = prev.endDate && nextStart && prev.endDate < nextStart;
+                    return {
+                      ...prev,
+                      startDate: nextStart,
+                      endDate: shouldClearEnd ? '' : prev.endDate,
+                    };
+                  });
+                  setDateErrors((prev) => ({
                     ...prev,
-                    startDate: nextStart,
-                    endDate: shouldClearEnd ? '' : prev.endDate,
-                  };
-                });
-                setDateErrors((prev) => ({
-                  ...prev,
-                  endDate: undefined,
-                }));
-              }}
-              className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-500"
-            />
-            <p className="text-sm text-gray-600 mt-1">
-              When you started taking this medication.
-            </p>
-          </div>
+                    endDate: undefined,
+                  }));
+                }}
+                className="med-form-field"
+              />
+              <p className="med-form-hint">
+                When you started taking this medication.
+              </p>
+            </div>
+          </FormSection>
 
-          <div className="rounded-xl border border-slate-200 overflow-hidden">
+          <section className="overflow-hidden rounded-2xl border border-brand-100 bg-white shadow-sm">
             <button
               type="button"
               onClick={() => setShowAdvancedSchedule((v) => !v)}
-              className="w-full flex items-center justify-between gap-2 px-4 py-3 text-left bg-slate-50/80"
+              className="flex w-full items-center gap-2 bg-brand-50 px-3.5 py-2.5 text-left"
               aria-expanded={showAdvancedSchedule}
             >
-              <div>
-                <h3 className="text-sm font-semibold text-slate-900">
+              <CalendarDays className="h-4 w-4 shrink-0 text-brand-600" strokeWidth={2.25} aria-hidden />
+              <div className="min-w-0 flex-1">
+                <h2 className="text-sm font-bold text-slate-900">
                   Course end, pause &amp; history
-                </h3>
-                <p className="text-xs text-slate-600 mt-0.5">
+                </h2>
+                <p className="mt-0.5 text-xs text-slate-500">
                   {formData.endDate || formData.pauseStartDate || formData.pauseEndDate
                     ? [
                         formData.endDate ? `Ends ${formData.endDate}` : null,
@@ -744,18 +852,23 @@ export default function AddMedicationModal({
                     : 'Optional end date, pause range, and past course logs.'}
                 </p>
               </div>
-              <span className="text-slate-500 shrink-0" aria-hidden>
-                {showAdvancedSchedule ? '▾' : '▸'}
-              </span>
+              <span className="shrink-0 text-xs font-medium text-slate-500">Optional</span>
+              <ChevronDown
+                className={`h-4 w-4 shrink-0 text-slate-500 transition-transform ${
+                  showAdvancedSchedule ? 'rotate-180' : ''
+                }`}
+                aria-hidden
+              />
             </button>
             {showAdvancedSchedule && (
-            <div className="space-y-6 p-4 border-t border-slate-200">
+            <div className="space-y-6 border-t border-brand-100 p-3.5 sm:p-4">
 
           <div>
-            <label className="block text-sm font-semibold mb-2">
+            <label className="med-form-label" htmlFor="medication-end-date">
               End date (optional)
             </label>
             <input
+              id="medication-end-date"
               type="date"
               value={formData.endDate}
               min={formData.startDate || undefined}
@@ -771,36 +884,36 @@ export default function AddMedicationModal({
                 setDateErrors((prev) => ({ ...prev, endDate: undefined }));
                 setFormData({ ...formData, endDate: nextEnd });
               }}
-              className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-500"
+              className="med-form-field"
             />
             {dateErrors.endDate && (
-              <p className="text-sm text-red-600 mt-1">{dateErrors.endDate}</p>
+              <p className="mt-1 text-sm text-red-600">{dateErrors.endDate}</p>
             )}
-            <p className="text-sm text-gray-600 mt-1">
+            <p className="med-form-hint">
               Medication will no longer appear after this date.
             </p>
           </div>
 
           {editingMedication?.id && (
-            <div className="border border-slate-200 rounded-xl p-4 bg-slate-50/90">
-              <h3 className="text-sm font-semibold text-slate-900 mb-1">
+            <div className="rounded-xl border border-slate-200 bg-slate-50/90 p-4">
+              <h3 className="mb-1 text-sm font-semibold text-slate-900">
                 Course history (start / end)
               </h3>
-              <p className="text-sm text-slate-600 mb-3">
+              <p className="mb-3 text-sm text-slate-600">
                 Record past courses for meds that stop and restart. This is a separate log from the
                 start and end dates above, which control the active schedule on the tracker.
               </p>
               {coursePeriodLog.length === 0 ? (
-                <p className="text-sm text-gray-500 mb-3">No past courses logged yet.</p>
+                <p className="mb-3 text-sm text-slate-500">No past courses logged yet.</p>
               ) : (
-                <ul className="space-y-3 mb-3">
+                <ul className="mb-3 space-y-3">
                   {coursePeriodLog.map((row, index) => (
                     <li
                       key={index}
-                      className="grid grid-cols-1 sm:grid-cols-[1fr_1fr_1fr_auto] gap-2 items-end border border-gray-200 rounded-lg p-3 bg-white"
+                      className="grid grid-cols-1 items-end gap-2 rounded-xl border border-slate-200 bg-white p-3 sm:grid-cols-[1fr_1fr_1fr_auto]"
                     >
                       <div>
-                        <label className="block text-xs font-semibold text-gray-600 mb-1">
+                        <label className="mb-1 block text-xs font-semibold text-slate-600">
                           Start
                         </label>
                         <input
@@ -811,11 +924,11 @@ export default function AddMedicationModal({
                             next[index] = { ...next[index], startDate: e.target.value };
                             setCoursePeriodLog(next);
                           }}
-                          className="w-full px-2 py-1.5 border border-gray-300 rounded-lg text-sm"
+                          className="med-form-field-sm"
                         />
                       </div>
                       <div>
-                        <label className="block text-xs font-semibold text-gray-600 mb-1">
+                        <label className="mb-1 block text-xs font-semibold text-slate-600">
                           End (optional)
                         </label>
                         <input
@@ -826,11 +939,11 @@ export default function AddMedicationModal({
                             next[index] = { ...next[index], endDate: e.target.value };
                             setCoursePeriodLog(next);
                           }}
-                          className="w-full px-2 py-1.5 border border-gray-300 rounded-lg text-sm"
+                          className="med-form-field-sm"
                         />
                       </div>
-                      <div className="sm:col-span-1 col-span-1">
-                        <label className="block text-xs font-semibold text-gray-600 mb-1">
+                      <div className="col-span-1 sm:col-span-1">
+                        <label className="mb-1 block text-xs font-semibold text-slate-600">
                           Notes
                         </label>
                         <input
@@ -842,19 +955,19 @@ export default function AddMedicationModal({
                             setCoursePeriodLog(next);
                           }}
                           placeholder="e.g. 7-day course"
-                          className="w-full px-2 py-1.5 border border-gray-300 rounded-lg text-sm"
+                          className="med-form-field-sm"
                         />
                       </div>
-                      <div className="flex justify-end sm:justify-center pb-0.5">
+                      <div className="flex justify-end pb-0.5 sm:justify-center">
                         <button
                           type="button"
                           onClick={() =>
                             setCoursePeriodLog(coursePeriodLog.filter((_, i) => i !== index))
                           }
-                          className="p-2 text-red-600 hover:bg-red-50 rounded-lg"
+                          className="rounded-lg p-2 text-red-600 hover:bg-red-50"
                           aria-label="Remove row"
                         >
-                          <Trash2 className="w-4 h-4" />
+                          <Trash2 className="h-4 w-4" />
                         </button>
                       </div>
                     </li>
@@ -869,24 +982,25 @@ export default function AddMedicationModal({
                     { startDate: '', endDate: '', notes: '' },
                   ])
                 }
-                className="inline-flex items-center gap-1.5 px-3 py-2 text-sm font-semibold text-brand-800 border border-brand-200 rounded-lg hover:bg-brand-50"
+                className="inline-flex items-center gap-1.5 rounded-xl border border-brand-200 px-3 py-2 text-sm font-semibold text-brand-800 hover:bg-brand-50"
               >
-                <Plus className="w-4 h-4" />
+                <Plus className="h-4 w-4" />
                 Add course row
               </button>
             </div>
           )}
 
           <div>
-            <label className="block text-sm font-semibold mb-2">
+            <p className="med-form-label">
               Pause date range (optional)
-            </label>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            </p>
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <div>
-                <label className="block text-xs font-semibold text-gray-600 mb-1">
+                <label className="mb-1 block text-xs font-semibold text-slate-600" htmlFor="pause-from">
                   Pause from
                 </label>
                 <input
+                  id="pause-from"
                   type="date"
                   value={formData.pauseStartDate}
                   onChange={(e) => {
@@ -905,14 +1019,15 @@ export default function AddMedicationModal({
                       pauseEndDate: undefined,
                     }));
                   }}
-                  className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-500"
+                  className="med-form-field"
                 />
               </div>
               <div>
-                <label className="block text-xs font-semibold text-gray-600 mb-1">
+                <label className="mb-1 block text-xs font-semibold text-slate-600" htmlFor="pause-until">
                   Pause until
                 </label>
                 <input
+                  id="pause-until"
                   type="date"
                   value={formData.pauseEndDate}
                   min={formData.pauseStartDate || undefined}
@@ -932,57 +1047,57 @@ export default function AddMedicationModal({
                     setDateErrors((prev) => ({ ...prev, pauseEndDate: undefined }));
                     setFormData({ ...formData, pauseEndDate: nextPauseEnd });
                   }}
-                  className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-500"
+                  className="med-form-field"
                 />
               </div>
             </div>
             {dateErrors.pauseEndDate && (
-              <p className="text-sm text-red-600 mt-2">{dateErrors.pauseEndDate}</p>
+              <p className="mt-2 text-sm text-red-600">{dateErrors.pauseEndDate}</p>
             )}
-            <div className="flex flex-wrap items-center gap-2 mt-2">
+            <div className="mt-2 flex flex-wrap items-center gap-2">
               <button
                 type="button"
                 onClick={() => {
                   setFormData({ ...formData, pauseStartDate: '', pauseEndDate: '' });
                   setDateErrors((prev) => ({ ...prev, pauseEndDate: undefined }));
                 }}
-                className="px-3 py-1.5 text-xs rounded-lg border border-gray-300 text-gray-700 hover:bg-gray-50"
+                className="rounded-xl border border-slate-200 px-3 py-1.5 text-xs text-slate-700 hover:bg-slate-50"
               >
                 Clear pause
               </button>
-              <p className="text-sm text-gray-600">
+              <p className="text-sm text-slate-600">
                 While paused, this medication appears greyed out and cannot be checked/logged.
               </p>
             </div>
           </div>
 
           {editingMedication?.id && (
-            <div className="border border-slate-200 rounded-xl p-4 bg-slate-50/90">
-              <h3 className="text-sm font-semibold text-slate-900 mb-1">
+            <div className="rounded-xl border border-slate-200 bg-slate-50/90 p-4">
+              <h3 className="mb-1 text-sm font-semibold text-slate-900">
                 Pause history (from / until)
               </h3>
-              <p className="text-sm text-slate-600 mb-3">
+              <p className="mb-3 text-sm text-slate-600">
                 Automatically logged when you clear an active pause early, or when a pause-until date has passed.
               </p>
               {pausePeriodLog.length === 0 ? (
-                <p className="text-sm text-gray-500">No pause history logged yet.</p>
+                <p className="text-sm text-slate-500">No pause history logged yet.</p>
               ) : (
                 <ul className="space-y-2">
                   {pausePeriodLog.map((row, index) => (
                     <li
                       key={`${row.pauseStartDate}-${row.pauseEndDate}-${index}`}
-                      className="grid grid-cols-1 sm:grid-cols-[1fr_1fr_2fr] gap-2 items-end border border-gray-200 rounded-lg p-3 bg-white"
+                      className="grid grid-cols-1 items-end gap-2 rounded-xl border border-slate-200 bg-white p-3 sm:grid-cols-[1fr_1fr_2fr]"
                     >
                       <div>
-                        <div className="block text-xs font-semibold text-gray-600 mb-1">From</div>
+                        <div className="mb-1 block text-xs font-semibold text-slate-600">From</div>
                         <div className="text-sm text-slate-900">{row.pauseStartDate || '—'}</div>
                       </div>
                       <div>
-                        <div className="block text-xs font-semibold text-gray-600 mb-1">Until</div>
+                        <div className="mb-1 block text-xs font-semibold text-slate-600">Until</div>
                         <div className="text-sm text-slate-900">{row.pauseEndDate || '—'}</div>
                       </div>
                       <div>
-                        <div className="block text-xs font-semibold text-gray-600 mb-1">Notes</div>
+                        <div className="mb-1 block text-xs font-semibold text-slate-600">Notes</div>
                         <div className="text-sm text-slate-700">{row.notes || '—'}</div>
                       </div>
                     </li>
@@ -993,7 +1108,7 @@ export default function AddMedicationModal({
           )}
             </div>
             )}
-          </div>
+          </section>
         </form>
   );
 
@@ -1001,7 +1116,7 @@ export default function AddMedicationModal({
     return (
       <div className="flex min-h-0 flex-1 flex-col">
         <div className="app-shell-scroll min-h-0 flex-1 overflow-y-auto overscroll-contain">{form}</div>
-        <div className="shrink-0 border-t border-white/60 p-4 sm:p-5">{footer}</div>
+        <div className="shrink-0 border-t border-white/60 bg-white/80 p-4 backdrop-blur-sm sm:p-5">{footer}</div>
       </div>
     );
   }

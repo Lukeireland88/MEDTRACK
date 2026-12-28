@@ -108,7 +108,7 @@ function MedicationFormScreen() {
       description={
         editing
           ? 'Update the name, dose details, schedule, and instructions for this medication.'
-          : 'Add a medication and choose when it should appear on the tracker.'
+          : 'Keep your medication details in one place.'
       }
       backTo="/"
       backLabel="Back to today"
