@@ -1,11 +1,8 @@
-import type { MedicationWithSlots, SlotDoseState } from '../types';
-import { toLocalDateKey } from './dateUtils';
+import type { MedicationWithSlots } from '../types';
 import { isDue, isPaused } from './scheduleUtils';
-import { unloggedSessionLabel, unloggedSessionStatus } from './sessionReporting';
 
 export type TrackerSectionId =
-  | 'awaiting'
-  | 'recorded'
+  | 'scheduled'
   | 'flexible'
   | 'not_due'
   | 'paused';
@@ -17,28 +14,21 @@ export type TrackerSection = {
 };
 
 export const TRACKER_SECTION_ORDER: TrackerSectionId[] = [
-  'awaiting',
-  'recorded',
+  'scheduled',
   'flexible',
   'not_due',
   'paused',
 ];
 
 export const TRACKER_SECTION_TITLES: Record<TrackerSectionId, string> = {
-  awaiting: 'Pending',
-  recorded: 'Recorded',
+  scheduled: 'Scheduled',
   flexible: 'Flexible / as needed',
   not_due: 'Not due today',
   paused: 'Paused',
 };
 
-export function trackerSectionTitle(
-  id: TrackerSectionId,
-  selectedDate: Date,
-  now: Date = new Date()
-): string {
-  if (id !== 'awaiting') return TRACKER_SECTION_TITLES[id];
-  return unloggedSessionLabel(unloggedSessionStatus(toLocalDateKey(selectedDate), now));
+export function trackerSectionTitle(id: TrackerSectionId): string {
+  return TRACKER_SECTION_TITLES[id];
 }
 
 export function sortByDisplayOrder(meds: MedicationWithSlots[]): MedicationWithSlots[] {
@@ -52,40 +42,35 @@ export function sortByDisplayOrder(meds: MedicationWithSlots[]): MedicationWithS
 
 export function trackerSectionForMedication(
   med: MedicationWithSlots,
-  selectedDate: Date,
-  slotDose: SlotDoseState | undefined
+  selectedDate: Date
 ): TrackerSectionId {
   if (isPaused(med, selectedDate)) return 'paused';
   if (!isDue(med, selectedDate)) return 'not_due';
   if (med.dosing_mode === 'flexible_daily') return 'flexible';
-  if (slotDose === undefined) return 'awaiting';
-  return 'recorded';
+  return 'scheduled';
 }
 
 /** Group visible medications into tracker sections, preserving the incoming order within each section. */
 export function groupTrackerMedications(args: {
   medications: MedicationWithSlots[];
   selectedDate: Date;
-  slotDoseByMedId: Record<string, SlotDoseState>;
-  now?: Date;
 }): TrackerSection[] {
-  const { medications, selectedDate, slotDoseByMedId, now = new Date() } = args;
+  const { medications, selectedDate } = args;
   const buckets: Record<TrackerSectionId, MedicationWithSlots[]> = {
-    awaiting: [],
-    recorded: [],
+    scheduled: [],
     flexible: [],
     not_due: [],
     paused: [],
   };
 
   medications.forEach((med) => {
-    const section = trackerSectionForMedication(med, selectedDate, slotDoseByMedId[med.id]);
+    const section = trackerSectionForMedication(med, selectedDate);
     buckets[section].push(med);
   });
 
   return TRACKER_SECTION_ORDER.filter((id) => buckets[id].length > 0).map((id) => ({
     id,
-    title: trackerSectionTitle(id, selectedDate, now),
+    title: trackerSectionTitle(id),
     medications: buckets[id],
   }));
 }

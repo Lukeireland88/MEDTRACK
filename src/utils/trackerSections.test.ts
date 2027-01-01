@@ -3,7 +3,6 @@ import type { MedicationWithSlots } from '../types';
 import { groupTrackerMedications, trackerSectionTitle } from './trackerSections';
 
 const selectedDate = new Date(2026, 11, 22);
-const now = new Date(2026, 11, 22, 9, 0, 0);
 
 function med(
   partial: Partial<MedicationWithSlots> & Pick<MedicationWithSlots, 'id' | 'name'>
@@ -32,7 +31,7 @@ function med(
 }
 
 describe('groupTrackerMedications', () => {
-  it('places each medication in one section and keeps sort_order within a section', () => {
+  it('keeps scheduled medications in one section whether or not they are logged', () => {
     const medications = [
       med({ id: 'later', name: 'Later', sort_order: 3 }),
       med({ id: 'taken', name: 'Taken', sort_order: 2 }),
@@ -57,30 +56,26 @@ describe('groupTrackerMedications', () => {
     const sections = groupTrackerMedications({
       medications: [...medications].sort((a, b) => a.sort_order - b.sort_order),
       selectedDate,
-      slotDoseByMedId: {
-        taken: { taken: true, notTakenReason: null },
-      },
-      now,
     });
 
     expect(sections.map((s) => s.id)).toEqual([
-      'awaiting',
-      'recorded',
+      'scheduled',
       'flexible',
       'not_due',
       'paused',
     ]);
-    expect(sections[0]?.medications.map((m) => m.id)).toEqual(['first', 'later']);
-    expect(sections[1]?.medications.map((m) => m.id)).toEqual(['taken']);
-    expect(sections[2]?.medications.map((m) => m.id)).toEqual(['flex']);
-    expect(sections[3]?.medications.map((m) => m.id)).toEqual(['weekly']);
-    expect(sections[4]?.medications.map((m) => m.id)).toEqual(['paused']);
-    expect(sections[0]?.title).toBe('Pending');
+    expect(sections[0]?.medications.map((m) => m.id)).toEqual(['first', 'taken', 'later']);
+    expect(sections[1]?.medications.map((m) => m.id)).toEqual(['flex']);
+    expect(sections[2]?.medications.map((m) => m.id)).toEqual(['weekly']);
+    expect(sections[3]?.medications.map((m) => m.id)).toEqual(['paused']);
+    expect(sections[0]?.title).toBe('Scheduled');
+    expect(sections[1]?.title).toBe('Flexible / as needed');
   });
 
-  it('labels unlogged past-day doses as not recorded', () => {
-    expect(trackerSectionTitle('awaiting', new Date(2026, 11, 21), now)).toBe('Not recorded');
-    expect(trackerSectionTitle('not_due', selectedDate, now)).toBe('Not due today');
-    expect(trackerSectionTitle('paused', selectedDate, now)).toBe('Paused');
+  it('uses static section titles that do not change after a dose is logged', () => {
+    expect(trackerSectionTitle('scheduled')).toBe('Scheduled');
+    expect(trackerSectionTitle('flexible')).toBe('Flexible / as needed');
+    expect(trackerSectionTitle('not_due')).toBe('Not due today');
+    expect(trackerSectionTitle('paused')).toBe('Paused');
   });
 });

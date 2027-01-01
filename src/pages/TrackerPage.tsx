@@ -123,7 +123,6 @@ export default function TrackerPage() {
   selectedTimeSlotRef.current = selectedTimeSlot;
   const selectedDateRef = useRef(selectedDate);
   selectedDateRef.current = selectedDate;
-  const [doseStatusReady, setDoseStatusReady] = useState(false);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [authModalOpen, setAuthModalOpen] = useState(false);
@@ -197,7 +196,6 @@ export default function TrackerPage() {
       setDaySlotDoses({});
       setFlexibleDoseEvents({});
       setAvailableTimeSlots([]);
-      setDoseStatusReady(false);
       setLoading(false);
       return;
     }
@@ -207,12 +205,10 @@ export default function TrackerPage() {
       setDaySlotDoses({});
       setFlexibleDoseEvents({});
       setAvailableTimeSlots([]);
-      setDoseStatusReady(false);
       setLoading(false);
       return;
     }
     const silent = hasLoadedTrackerRef.current;
-    setDoseStatusReady(false);
     if (silent) {
       daySlotDoseRef.current = {};
       setDaySlotDoses({});
@@ -248,7 +244,6 @@ export default function TrackerPage() {
 
       if (!viewStillCurrent()) return;
       if (!stillCurrent()) {
-        setDoseStatusReady(true);
         return;
       }
 
@@ -269,11 +264,9 @@ export default function TrackerPage() {
 
       daySlotDoseRef.current = statusMap;
       setDaySlotDoses(statusMap);
-      setDoseStatusReady(true);
     } catch (error) {
       console.error('Error loading taken status:', error);
       if (!viewStillCurrent()) return;
-      setDoseStatusReady(true);
       if (!stillCurrent()) return;
       showError('Could not load dose status. Pull to refresh or try again.');
     }
@@ -1173,7 +1166,6 @@ export default function TrackerPage() {
               medications={medications}
               selectedDate={selectedDate}
               slotDoseByMedId={slotDoseByMedId}
-              doseStatusReady={doseStatusReady}
               flexibleDoseEvents={flexibleDoseEvents}
               onToggleTaken={handleToggleTaken}
               onOpenMarkNotTaken={setMarkNotTakenMedId}
